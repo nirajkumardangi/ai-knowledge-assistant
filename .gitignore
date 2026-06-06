@@ -1,0 +1,53 @@
+.env
+.env.*
+!.env.example
+project_plan.md
+
+# Vector Database storage directories (Local instances)
+.chroma/
+chroma_db/
+milvus_data/
+
+# Local cache for downloaded LLMs / Embeddings models (Hugging Face, Ollama)
+models/
+*.bin
+*.onnx
+*.gguf
+
+# Local document data ingestion folders (Raw PDFs, TXT, CSV, etc.)
+data/
+documents/
+inputs/
+storage/
+!.gitkeep
+
+# LangChain / LlamaIndex / evaluation tracing logs
+.langsmith/
+phoenix/
+wandb/
+
+
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments (Always keep dependencies out of source control)
+.venv/
+venv/
+ENV/
+env/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+
+# macOS system files
+.DS_Store
+
+# Windows system files
+Thumbs.db
+
+# IDEs (VS Code and PyCharm settings)
+.vscode/
+.idea/
