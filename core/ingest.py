@@ -1,6 +1,8 @@
 import json
 import re
 
+from datetime import datetime
+
 from pathlib import Path
 
 from core.chunker import chunk_text
@@ -75,7 +77,7 @@ def clean_text(text: str) -> str:
 def load_metadata(filepath: Path) -> dict:
     """
     Loads:
-    document.pdf.maeta.json
+    document.pdf.meta.json
     """
 
     meta_path = filepath.parent / (
@@ -92,11 +94,15 @@ def load_metadata(filepath: Path) -> dict:
 
             return json.load(file)
 
+    # Get file modification date
+    timestamp = filepath.stat().st_mtime
+    file_date = datetime.fromtimestamp(
+        timestamp
+    ).strftime("%Y-%m-%d")
+
     return {
         "title": filepath.stem,
-        "type": "unknown",
-        "date": "unknown",
-        "tags": []
+        "date": file_date
     }
 
 
