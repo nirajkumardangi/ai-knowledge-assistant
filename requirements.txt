@@ -1,0 +1,22 @@
+# =========================
+# Python Dependencies
+# =========================
+
+# Document Ingestion
+PyMuPDF
+docx2txt
+pandas
+
+# Embeddings & Vector Store
+sentence-transformers
+chromadb
+
+# RAG Pipeline & API
+# fastapi
+# uvicorn[standard]
+# requests
+# python-dotenv
+
+# Exports
+# python-docx
+# openpyxl
