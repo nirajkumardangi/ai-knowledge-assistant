@@ -17,22 +17,14 @@ from core.parsers.csv_parser import read_csv
 # CONFIG
 # =========================
 
-PROJECT_ROOT = Path(__file__).resolve().parent.parent
-
-RAW_DIR = PROJECT_ROOT / "data" / "raw"
-
-OUTPUT_FILE = (
-    PROJECT_ROOT / "data" / "processed" / "chunks.json"
-)
-
-CHUNK_SIZE = 500
-OVERLAP = 50
+from core.config import RAW_DIR, CHUNKS_FILE as OUTPUT_FILE, CHUNK_SIZE, OVERLAP
 
 
 # =========================
 # CLEANING
 # =========================
 
+# clean_text function is used to clean the extracted text.
 def clean_text(text: str) -> str:
     """
     Clean extracted text.
@@ -76,23 +68,9 @@ def clean_text(text: str) -> str:
 
 def load_metadata(filepath: Path) -> dict:
     """
-    Loads:
-    document.pdf.meta.json
+    Get basic file metadata like title (filename stem)
+    and modification date.
     """
-
-    meta_path = filepath.parent / (
-        filepath.name + ".meta.json"
-    )
-
-    if meta_path.exists():
-
-        with open(
-            meta_path,
-            "r",
-            encoding="utf-8"
-        ) as file:
-
-            return json.load(file)
 
     # Get file modification date
     timestamp = filepath.stat().st_mtime
@@ -110,6 +88,7 @@ def load_metadata(filepath: Path) -> dict:
 # PARSER DISPATCHER
 # =========================
 
+# extract_text function is used to extract text from the files based on the file extension.
 def extract_text(filepath: Path) -> str | None:
 
     suffix = filepath.suffix.lower()
@@ -133,6 +112,7 @@ def extract_text(filepath: Path) -> str | None:
 # INGESTION
 # =========================
 
+# ingest_all function is used to ingest/process all the files from the raw directory into the processed directory.
 def ingest_all() -> list[dict]:
 
     all_chunks = []
@@ -144,21 +124,19 @@ def ingest_all() -> list[dict]:
     print("Starting ingestion...")
     print(f"Source: {RAW_DIR}")
 
+    # Walk through all the files in the raw directory
     for filepath in sorted(
         RAW_DIR.rglob("*")
     ):
 
+        # Skip if the item is not a file
         if not filepath.is_file():
             continue
 
-        # Skip metadata files
-        if filepath.name.endswith(
-            ".meta.json"
-        ):
-            continue
 
         # --- Extract text with error handling ---
         try:
+            # Extract text from the file
             text = extract_text(filepath)
         except Exception as e:
             print(
@@ -168,6 +146,7 @@ def ingest_all() -> list[dict]:
             failed_files += 1
             continue
 
+        # Skip if the file is not supported
         if text is None:
             print(
                 f"[SKIP] Unsupported file: "
@@ -175,9 +154,11 @@ def ingest_all() -> list[dict]:
             )
             skipped_files += 1
             continue
-
+        
+        # Clean the extracted text
         text = clean_text(text)
 
+        # Skip if the file is empty
         if not text:
             print(
                 f"[SKIP] No text extracted from "
@@ -186,8 +167,10 @@ def ingest_all() -> list[dict]:
             skipped_files += 1
             continue
 
+        # Load metadata from the file
         metadata = load_metadata(filepath)
 
+        # Split the text into overlapping chunks
         chunks = chunk_text(
             text=text,
             chunk_size=CHUNK_SIZE,
@@ -205,6 +188,7 @@ def ingest_all() -> list[dict]:
         # e.g., "pdf", "docx", "markdown", "csv"
         subfolder = filepath.parent.name
 
+        # Add each chunk to the list
         for index, chunk in enumerate(
             chunks,
             start=1
@@ -288,14 +272,3 @@ def save_chunks(
         f"\nSaved {len(chunks)} chunks "
         f"to {OUTPUT_FILE}"
     )
-
-
-# =========================
-# MAIN
-# =========================
-
-if __name__ == "__main__":
-
-    chunks = ingest_all()
-
-    save_chunks(chunks)
