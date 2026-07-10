@@ -4,40 +4,6 @@ An enterprise-grade, fully local Retrieval-Augmented Generation (RAG) internal k
 
 ---
 
-## Table of Contents
-1. [Overview & Problem Statement](#overview--problem-statement)
-2. [Key Features](#key-features)
-3. [System Architecture](#system-architecture)
-   - [High-Level Design (HLD)](#high-level-design-hld)
-   - [Low-Level Design (LLD)](#low-level-design-lld)
-   - [Data Flow Pipeline](#data-flow-pipeline)
-4. [Application Screenshots](#application-screenshots)
-5. [Technology Stack](#technology-stack)
-6. [Directory Structure](#directory-structure)
-7. [Environment Variables Configuration](#environment-variables-configuration)
-8. [Installation & Local Setup](#installation--local-setup)
-   - [Prerequisites](#prerequisites)
-   - [Step 1: Install Ollama & Pull Local LLM](#step-1-install-ollama--pull-local-llm)
-   - [Step 2: Setup Python Virtual Environment](#step-2-setup-python-virtual-environment)
-   - [Step 3: Ingest & Sync Documents](#step-3-ingest--sync-documents)
-   - [Step 4: Launch Backend API Server](#step-4-launch-backend-api-server)
-   - [Step 5: Launch Next.js Frontend UI](#step-5-launch-next-js-frontend-ui)
-9. [API Endpoints Reference](#api-endpoints-reference)
-10. [Advanced UI/UX Enhancements](#advanced-uiux-enhancements)
-    - [ChatGPT-Style Markdown Rendering](#chatgpt-style-markdown-rendering)
-    - [Interactive Code Blocks with Copy Feature](#interactive-code-blocks-with-copy-feature)
-    - [Collapsible Grounding Citations](#collapsible-grounding-citations)
-    - [Export Systems (Word & PDF)](#export-systems-word--pdf)
-    - [Responsive Mobile UI Overlay Drawer](#responsive-mobile-ui-overlay-drawer)
-11. [RAG Pipeline Performance Optimizations](#rag-pipeline-performance-optimizations)
-    - [Smart Greetings Detection](#smart-greetings-detection)
-    - [Context Length Capping](#context-length-capping)
-    - [Robust Request Timeouts](#robust-request-timeouts)
-12. [Evaluation & Synthetic Data Tools](#evaluation--synthetic-data-tools)
-13. [Author & License](#author--license)
-
----
-
 ## Overview & Problem Statement
 
 In modern business environments, critical documentation is scattered across multiple file systems, formats, and channels, including HR policies, deployment guidelines (SOPs), software wikis, and CSV sheets. Employees lose productive hours searching through folders for relevant answers.
