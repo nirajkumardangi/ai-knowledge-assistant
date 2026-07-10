@@ -73,13 +73,15 @@ export const ChatMessage = ({ message }) => {
             <div>
               {formatMessageText(message.text)}
               
-              {/* Citations panel if assistant has cited documents */}
-              {message.citations && message.citations.length > 0 && (
+              {/* Citations panel — only show when a real answer was generated */}
+              {message.citations && message.citations.length > 0 && 
+               !message.text?.includes("I don't have enough information") && (
                 <CitationPanel citations={message.citations} />
               )}
 
-              {/* Action buttons (Word / Excel exports) */}
-              {message.queryId && (
+              {/* Action buttons (Word / Excel exports) — hide for fallback answers */}
+              {message.queryId && 
+               !message.text?.includes("I don't have enough information") && (
                 <ExportButtons queryId={message.queryId} />
               )}
             </div>

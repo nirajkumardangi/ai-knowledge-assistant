@@ -27,8 +27,11 @@ def ask_question(question: str) -> dict:
         chunks = []
 
     # 2. Build prompt from retrieved chunks
-    context_blocks = [f"--- Source: {c.get('source', 'unknown')} ---\n{c.get('text', '')}" for c in chunks]
+    context_blocks = [f"--- Source: {c.get('source', 'unknown')} ---\n{c.get('text', '')[:300]}" for c in chunks]
     context_text = "\n\n".join(context_blocks) if context_blocks else "(No relevant context found in knowledge base.)"
+    # Cap total context to avoid slow responses on low-end hardware
+    if len(context_text) > 1500:
+        context_text = context_text[:1500]
 
     prompt = (
         "SYSTEM:\n"
@@ -54,7 +57,7 @@ def ask_question(question: str) -> dict:
             f"{OLLAMA_URL}/api/generate",
             json=payload,
             headers={"Content-Type": "application/json"},
-            timeout=60.0
+            timeout=120.0
         )
         if response.status_code == 200:
             answer = response.json().get("response", "")
