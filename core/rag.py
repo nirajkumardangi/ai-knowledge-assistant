@@ -54,7 +54,7 @@ def ask_question(question: str) -> dict:
             f"{OLLAMA_URL}/api/generate",
             json=payload,
             headers={"Content-Type": "application/json"},
-            timeout=15.0
+            timeout=60.0
         )
         if response.status_code == 200:
             answer = response.json().get("response", "")
