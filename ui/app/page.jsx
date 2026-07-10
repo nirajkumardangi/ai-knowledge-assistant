@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { 
-  HelpCircle, BookOpen, LayoutDashboard
+  HelpCircle, BookOpen, LayoutDashboard, Menu
 } from 'lucide-react';
 import { askQuestion, reindexDocuments, uploadFile } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
@@ -15,6 +15,7 @@ export default function Home() {
   const [messages, setMessages] = useState([]);
   const [inputVal, setInputVal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(false);
   
   // Reindexing state
   const [indexStatus, setIndexStatus] = useState('idle');
@@ -217,13 +218,22 @@ export default function Home() {
         indexStatus={indexStatus}
         indexCount={indexCount}
         handleReindex={handleReindex}
+        sidebarOpen={sidebarOpen}
+        setSidebarOpen={setSidebarOpen}
       />
 
       {/* 2. Main Chat Workspace */}
       <main className="flex-1 flex flex-col justify-between bg-slate-950 relative">
         
         {/* Top Header bar */}
-        <header className="h-14 border-b border-slate-900 flex items-center px-6 bg-slate-950/80 backdrop-blur-md z-10">
+        <header className="h-14 border-b border-slate-900 flex items-center px-4 md:px-6 bg-slate-950/80 backdrop-blur-md z-10 gap-3">
+          <button 
+            onClick={() => setSidebarOpen(true)}
+            className="md:hidden p-1.5 rounded-lg border border-slate-800 bg-slate-900/50 hover:bg-slate-900 text-slate-300 active:scale-95 transition-all"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+          
           <div className="flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-blue-500" />
             <span className="text-xs font-semibold text-slate-300">Grounding Source: data/raw/</span>

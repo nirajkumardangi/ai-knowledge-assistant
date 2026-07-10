@@ -3,7 +3,7 @@
 import React from 'react';
 import { 
   Plus, MessageSquare, Database, RefreshCw, Server, AlertCircle, 
-  Trash2, Sparkles, Upload
+  Trash2, Sparkles, Upload, X
 } from 'lucide-react';
 
 export const Sidebar = ({
@@ -18,30 +18,59 @@ export const Sidebar = ({
   handleUpload,
   indexStatus,
   indexCount,
-  handleReindex
+  handleReindex,
+  sidebarOpen,
+  setSidebarOpen
 }) => {
   return (
-    <aside className="w-80 border-r border-slate-900 bg-slate-900/35 backdrop-blur-md flex flex-col justify-between flex-shrink-0">
-      
-      {/* Top Header & New Chat button */}
-      <div className="p-4 flex flex-col gap-4">
-        <div className="flex items-center gap-2 px-1">
-          <div className="p-1.5 rounded-lg bg-blue-600">
-            <Sparkles className="w-4 h-4 text-white" />
-          </div>
-          <span className="font-semibold text-sm tracking-wide bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
-            KNOWLEDGE ASSISTANT
-          </span>
-        </div>
+    <>
+      {/* Mobile Backdrop Overlay */}
+      {sidebarOpen && (
+        <div 
+          onClick={() => setSidebarOpen(false)}
+          className="md:hidden fixed inset-0 bg-slate-950/65 backdrop-blur-sm z-40 transition-opacity duration-300"
+        />
+      )}
 
-        <button
-          onClick={handleNewChat}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 transition-all border border-slate-800 hover:border-slate-700"
-        >
-          <Plus className="w-4 h-4 text-slate-400" />
-          New Conversation
-        </button>
-      </div>
+      {/* Sidebar Container */}
+      <aside className={`
+        fixed inset-y-0 left-0 z-50 w-72 border-r border-slate-900 bg-slate-900/95 md:bg-slate-900/35 backdrop-blur-md flex flex-col justify-between flex-shrink-0 transition-transform duration-300 transform
+        ${sidebarOpen ? 'translate-x-0' : '-translate-x-full'}
+        md:relative md:translate-x-0 md:w-80
+      `}>
+        
+        {/* Top Header & New Chat button */}
+        <div className="p-4 flex flex-col gap-4">
+          <div className="flex items-center justify-between px-1">
+            <div className="flex items-center gap-2">
+              <div className="p-1.5 rounded-lg bg-blue-600">
+                <Sparkles className="w-4 h-4 text-white" />
+              </div>
+              <span className="font-semibold text-sm tracking-wide bg-gradient-to-r from-blue-400 to-indigo-300 bg-clip-text text-transparent">
+                KNOWLEDGE ASSISTANT
+              </span>
+            </div>
+            
+            {/* Mobile Close Button */}
+            <button
+              onClick={() => setSidebarOpen(false)}
+              className="md:hidden p-1.5 rounded-lg border border-slate-800 bg-slate-950/40 text-slate-400 hover:text-slate-200"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <button
+            onClick={() => {
+              handleNewChat();
+              setSidebarOpen(false); // Close drawer after starting new chat
+            }}
+            className="w-full flex items-center justify-center gap-2 py-2 px-3 text-sm font-medium rounded-lg bg-slate-800 hover:bg-slate-700 transition-all border border-slate-800 hover:border-slate-700"
+          >
+            <Plus className="w-4 h-4 text-slate-400" />
+            New Conversation
+          </button>
+        </div>
 
       {/* Chat History List */}
       <div className="flex-1 overflow-y-auto px-2 space-y-1">
@@ -56,7 +85,10 @@ export const Sidebar = ({
           savedChats.map(chat => (
             <button
               key={chat.id}
-              onClick={() => handleSelectChat(chat.id)}
+              onClick={() => {
+                handleSelectChat(chat.id);
+                setSidebarOpen(false);
+              }}
               className={`w-full flex items-center justify-between text-left px-3 py-2.5 rounded-lg text-xs transition-all group ${
                 activeChatId === chat.id 
                   ? 'bg-slate-800 text-slate-100 border border-slate-700/50' 
