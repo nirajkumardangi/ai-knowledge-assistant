@@ -4,47 +4,7 @@ import React from 'react';
 import { User, Cpu, Clock } from 'lucide-react';
 import { CitationPanel } from './CitationPanel';
 import { ExportButtons } from './ExportButtons';
-
-// Custom simple formatter to support bold text (**text**), lists, and newlines
-const formatMessageText = (text) => {
-  if (!text) return null;
-
-  // Split by newlines
-  const lines = text.split('\n');
-
-  return lines.map((line, lineIdx) => {
-    // Check if line is a bullet point
-    const isBullet = line.trim().startsWith('- ') || line.trim().startsWith('* ') || line.trim().startsWith('o ');
-    const bulletContent = isBullet ? line.replace(/^[-*o]\s+/, '') : line;
-
-    // Helper to replace **bold** with React tags
-    const renderBoldText = (txt) => {
-      const parts = txt.split(/\*\*([^*]+)\*\*/g);
-      return parts.map((part, idx) => {
-        if (idx % 2 === 1) {
-          return <strong key={idx} className="font-bold text-slate-105">{part}</strong>;
-        }
-        return part;
-      });
-    };
-
-    if (isBullet) {
-      return (
-        <ul key={lineIdx} className="list-disc pl-5 mb-1 text-slate-300">
-          <li className="leading-relaxed text-sm">
-            {renderBoldText(bulletContent)}
-          </li>
-        </ul>
-      );
-    }
-
-    return (
-      <p key={lineIdx} className="mb-2 leading-relaxed text-sm text-slate-300 min-h-[1rem]">
-        {renderBoldText(line)}
-      </p>
-    );
-  });
-};
+import { MarkdownRenderer } from './MarkdownRenderer';
 
 export const ChatMessage = ({ message }) => {
   const isUser = message.sender === 'user';
@@ -63,15 +23,15 @@ export const ChatMessage = ({ message }) => {
         <div
           className={`px-4 py-3 rounded-2xl text-sm ${
             isUser
-              ? 'bg-blue-600 text-white rounded-tr-none'
-              : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none'
+               ? 'bg-blue-600 text-white rounded-tr-none'
+               : 'bg-slate-900 border border-slate-800 text-slate-200 rounded-tl-none'
           }`}
         >
           {isUser ? (
             <p className="leading-relaxed">{message.text}</p>
           ) : (
             <div>
-              {formatMessageText(message.text)}
+              <MarkdownRenderer content={message.text} />
               
               {/* Citations panel — only show when a real answer was generated */}
               {message.citations && message.citations.length > 0 && 
