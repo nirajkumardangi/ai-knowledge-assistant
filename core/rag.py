@@ -13,14 +13,19 @@ from core.retriever import search
 
 
 def is_greeting(text: str) -> bool:
-    cleaned = text.strip().lower().rstrip("?.,! ")
-    greetings = {
-        "hi", "hello", "hey", "hola", "greetings", 
-        "good morning", "good afternoon", "good evening", 
-        "howdy", "hii", "heelo", "hey there", "hello there",
-        "sup", "whats up", "what's up", "yo"
+    # Normalize: remove punctuation and split into words
+    cleaned = text.strip().lower().replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ")
+    words = cleaned.split()
+    if not words:
+        return False
+    
+    greeting_words = {
+        "hi", "hello", "hey", "hola", "greetings", "morning", "afternoon", "evening",
+        "good", "howdy", "hii", "heelo", "there", "sup", "whats", "what's", "up", "yo",
+        "buddy", "friend", "dude", "everyone", "all", "dear", "how", "are", "you", "doing",
+        "is", "it", "going"
     }
-    return cleaned in greetings
+    return all(w in greeting_words for w in words)
 
 
 def ask_question(question: str) -> dict:
