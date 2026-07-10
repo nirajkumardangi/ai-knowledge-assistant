@@ -11,29 +11,30 @@ An enterprise-grade, fully local Retrieval-Augmented Generation (RAG) internal k
    - [High-Level Design (HLD)](#high-level-design-hld)
    - [Low-Level Design (LLD)](#low-level-design-lld)
    - [Data Flow Pipeline](#data-flow-pipeline)
-4. [Technology Stack](#technology-stack)
-5. [Directory Structure](#directory-structure)
-6. [Environment Variables Configuration](#environment-variables-configuration)
-7. [Installation & Local Setup](#installation--local-setup)
+4. [Application Screenshots](#application-screenshots)
+5. [Technology Stack](#technology-stack)
+6. [Directory Structure](#directory-structure)
+7. [Environment Variables Configuration](#environment-variables-configuration)
+8. [Installation & Local Setup](#installation--local-setup)
    - [Prerequisites](#prerequisites)
    - [Step 1: Install Ollama & Pull Local LLM](#step-1-install-ollama--pull-local-llm)
    - [Step 2: Setup Python Virtual Environment](#step-2-setup-python-virtual-environment)
    - [Step 3: Ingest & Sync Documents](#step-3-ingest--sync-documents)
    - [Step 4: Launch Backend API Server](#step-4-launch-backend-api-server)
    - [Step 5: Launch Next.js Frontend UI](#step-5-launch-next-js-frontend-ui)
-8. [API Endpoints Reference](#api-endpoints-reference)
-9. [Advanced UI/UX Enhancements](#advanced-uiux-enhancements)
-   - [ChatGPT-Style Markdown Rendering](#chatgpt-style-markdown-rendering)
-   - [Interactive Code Blocks with Copy Feature](#interactive-code-blocks-with-copy-feature)
-   - [Collapsible Grounding Citations](#collapsible-grounding-citations)
-   - [Export Systems (Word & PDF)](#export-systems-word--pdf)
-   - [Responsive Mobile UI Overlay Drawer](#responsive-mobile-ui-overlay-drawer)
-10. [RAG Pipeline Performance Optimizations](#rag-pipeline-performance-optimizations)
+9. [API Endpoints Reference](#api-endpoints-reference)
+10. [Advanced UI/UX Enhancements](#advanced-uiux-enhancements)
+    - [ChatGPT-Style Markdown Rendering](#chatgpt-style-markdown-rendering)
+    - [Interactive Code Blocks with Copy Feature](#interactive-code-blocks-with-copy-feature)
+    - [Collapsible Grounding Citations](#collapsible-grounding-citations)
+    - [Export Systems (Word & PDF)](#export-systems-word--pdf)
+    - [Responsive Mobile UI Overlay Drawer](#responsive-mobile-ui-overlay-drawer)
+11. [RAG Pipeline Performance Optimizations](#rag-pipeline-performance-optimizations)
     - [Smart Greetings Detection](#smart-greetings-detection)
     - [Context Length Capping](#context-length-capping)
     - [Robust Request Timeouts](#robust-request-timeouts)
-11. [Evaluation & Synthetic Data Tools](#evaluation--synthetic-data-tools)
-12. [Author & License](#author--license)
+12. [Evaluation & Synthetic Data Tools](#evaluation--synthetic-data-tools)
+13. [Author & License](#author--license)
 
 ---
 
@@ -114,6 +115,15 @@ The project consists of three main components: a core RAG processor, a FastAPI b
 
 5. **Exporters (`core/exporter.py`):**
    - Formats session metadata, user questions, answers, and sources into structured `.docx` templates or styled `.pdf` layouts.
+
+---
+
+## Application Screenshots
+
+### Desktop Workspace
+Below is the default desktop view of the AI Knowledge Assistant showing the clean, responsive interface, interactive markdown rendering, collapsible sources cited section, and export buttons:
+
+![Desktop UI](designs/screens/ui-desktop.png)
 
 ---
 
