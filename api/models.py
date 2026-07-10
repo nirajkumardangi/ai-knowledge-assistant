@@ -1,0 +1,25 @@
+from pydantic import BaseModel, Field
+
+# Pydantic models for request validation and API responses.
+
+class QuestionRequest(BaseModel):
+    # Schema for question request payload.
+    question: str = Field(..., description="The user query.")
+
+class Citation(BaseModel):
+    # Schema for source document citations.
+    source: str = Field(..., description="Source document name.")
+    chunk_id: str = Field(..., description="Unique chunk identifier.")
+    score: float = Field(..., description="Similarity score.")
+
+class AskResponse(BaseModel):
+    # Schema for response from the /ask endpoint.
+    answer: str = Field(..., description="The generated answer.")
+    citations: list[Citation] = Field(..., description="Citations used.")
+    latency_ms: int = Field(..., description="Execution time in milliseconds.")
+    query_id: str = Field(..., description="Unique query ID.")
+
+class ReindexResponse(BaseModel):
+    # Schema for response from the /reindex endpoint.
+    status: str = Field(..., description="Success or failure status.")
+    total_chunks: int = Field(..., description="Total indexed chunks.")
