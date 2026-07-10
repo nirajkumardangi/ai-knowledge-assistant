@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, status, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-# from core.exporter import generate_word_export, generate_excel_export
+from core.exporter import generate_word_export, generate_excel_export
 from api.models import QuestionRequest, AskResponse, ReindexResponse, Citation
 from core.config import PROJECT_ROOT
 from core.rag import ask_question
@@ -163,57 +163,57 @@ def reindex():
         )
 
 
-# @app.get("/export/word", status_code=status.HTTP_200_OK)
-# def export_word(query_id: str):
-#     # Stream query result as a formatted Word document.
-#     query = get_query_log(query_id)
-#     if not query:
-#         raise HTTPException(
-#             status_code=status.HTTP_404_NOT_FOUND,
-#             detail=f"Query details for ID '{query_id}' not found."
-#         )
-# 
-#     try:
-#         file_stream = generate_word_export(query)
-#         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-#         filename = f"RAG_Export_{query_id}_{timestamp_str}.docx"
-# 
-#         return StreamingResponse(
-#             file_stream,
-#             media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-#             headers={"Content-Disposition": f"attachment; filename={filename}"}
-#         )
-#     except Exception as e:
-#         print(f"[API ERROR] Word export failed: {e}")
-#         raise HTTPException(
-#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-#             detail=f"Word export failed: {str(e)}"
-#         )
-# 
-# 
-# @app.get("/export/excel", status_code=status.HTTP_200_OK)
-# def export_excel(query_id: str):
-#     # Stream query result as a formatted Excel workbook.
-#     query = get_query_log(query_id)
-#     if not query:
-#         raise HTTPException(
-#             status_code=status.HTTP_404_NOT_FOUND,
-#             detail=f"Query details for ID '{query_id}' not found."
-#         )
-# 
-#     try:
-#         file_stream = generate_excel_export(query)
-#         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-#         filename = f"RAG_Export_{query_id}_{timestamp_str}.xlsx"
-# 
-#         return StreamingResponse(
-#             file_stream,
-#             media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-#             headers={"Content-Disposition": f"attachment; filename={filename}"}
-#         )
-#     except Exception as e:
-#         print(f"[API ERROR] Excel export failed: {e}")
-#         raise HTTPException(
-#             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-#             detail=f"Excel export failed: {str(e)}"
-#         )
+@app.get("/export/word", status_code=status.HTTP_200_OK)
+def export_word(query_id: str):
+    # Stream query result as a formatted Word document.
+    query = get_query_log(query_id)
+    if not query:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Query details for ID '{query_id}' not found."
+        )
+
+    try:
+        file_stream = generate_word_export(query)
+        timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"RAG_Export_{query_id}_{timestamp_str}.docx"
+
+        return StreamingResponse(
+            file_stream,
+            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+    except Exception as e:
+        print(f"[API ERROR] Word export failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Word export failed: {str(e)}"
+        )
+
+
+@app.get("/export/excel", status_code=status.HTTP_200_OK)
+def export_excel(query_id: str):
+    # Stream query result as a formatted Excel workbook.
+    query = get_query_log(query_id)
+    if not query:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Query details for ID '{query_id}' not found."
+        )
+
+    try:
+        file_stream = generate_excel_export(query)
+        timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+        filename = f"RAG_Export_{query_id}_{timestamp_str}.xlsx"
+
+        return StreamingResponse(
+            file_stream,
+            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            headers={"Content-Disposition": f"attachment; filename={filename}"}
+        )
+    except Exception as e:
+        print(f"[API ERROR] Excel export failed: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"Excel export failed: {str(e)}"
+        )
