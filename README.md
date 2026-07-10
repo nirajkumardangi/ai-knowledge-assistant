@@ -1,201 +1,76 @@
-# AI Knowledge Assistant
+# Enterprise AI Knowledge Assistant
 
-> AI-powered internal knowledge assistant built using Retrieval-Augmented Generation (RAG), ChromaDB, Sentence Transformers, Ollama, FastAPI, and Next.js.
+An advanced, offline-first Retrieval-Augmented Generation (RAG) assistant designed to query internal company documents—such as HR policies, deployment guides, SOPs, and team FAQs—and return grounded answers with inline citations.
 
----
-
-## Overview
-
-AI Knowledge Assistant is a local, open-source knowledge retrieval system that allows users to ask questions about internal company documents and receive grounded answers with citations.
-
-The system ingests documents, creates embeddings, stores them in a vector database, retrieves relevant context, and uses a local Large Language Model (LLM) to generate accurate responses.
-
-This project simulates how enterprise knowledge assistants are built using Azure OpenAI, AWS Bedrock, Cognitive Search, or Amazon Kendra.
+Built using **FastAPI**, **Next.js**, **ChromaDB**, **Sentence Transformers**, and **Ollama**, this project runs entirely locally, ensuring that sensitive organizational data never leaves your infrastructure.
 
 ---
 
-## Problem Statement
+## Key Features
 
-In many organizations, important information is spread across:
+- **Document Ingestion Pipeline:** Automatically parses, chunks, and indexes multiple document formats:
+  - **PDF** (via PyMuPDF)
+  - **DOCX** (via docx2txt)
+  - **Markdown & TXT** (via native parsers)
+  - **CSV** (via Pandas)
+- **Local Semantic Search:** Powered by ChromaDB and `BAAI/bge-small-en-v1.5` embeddings to perform fast vector similarity matching.
+- **Optimized local LLM RAG Pipeline:** Synthesizes grounded answers using local Ollama models (defaulting to the highly efficient `qwen2.5:1.5b` for smooth performance on standard hardware).
+- **Smart Greeting Filter:** Greeting phrases (e.g., *"hello"*, *"hey good morning"*, *"yo"*) bypass vector search completely. This guarantees sub-second response times for casual queries and prevents irrelevant citation panels from showing up.
+- **ChatGPT-Style Rich UI:** A premium dark-themed web interface featuring:
+  - **Structured Markdown Rendering:** Bullet lists, numbered lists, bold text, and code formatting.
+  - **Interactive Code Blocks:** Complete with language indicators (e.g., `BASH`, `PYTHON`) and a **"Copy Code"** clipboard utility.
+  - **Custom Scrollbars:** Thin, rounded scrollbars styled to blend seamlessly with the dark theme.
+- **Mobile Responsive Drawer:** Features a responsive slide-in sidebar menu drawer for mobile and tablet viewports, overlay backdrops, and close-on-selection behaviors.
+- **Grounded Citation Panels:** Clickable panels revealing source filenames, chunk IDs, and similarity score percentages, which automatically hide when the assistant returns a fallback "I don't have enough information" answer.
+- **Double-Format Export System:** Streamlines downloads of grounded answers and search metadata as formatted **Microsoft Word (.docx)** files or print-ready **PDF (.pdf)** files (generated using ReportLab).
 
-- PDFs
-- SOP documents
-- HR policies
-- Engineering guides
-- Team FAQs
-- Shared drives
+---
 
-Finding information becomes time-consuming.
-
-This project solves that problem by providing a ChatGPT-like interface that understands company documents and answers questions instantly.
-
-Example:
-
-User:
+## System Architecture
 
 ```text
-How do I deploy code to production?
-```
-
-System:
-
-```text
-According to deployment_sop.pdf,
-developers must first deploy to staging,
-complete validation testing,
-and then create a pull request to main.
-```
-
----
-
-# Architecture
-
-## High Level Design (HLD)
-
-The High-Level Design shows the major components and interactions.
-
-![HLD](designs/system/hld.png)
-
-## Low Level Design (LLD)
-
-![LLD](designs/system/lld.png)
-
-# Screenshots
-
-## Desktop UI
-
-![Desktop UI](designs/screens/ui-desktop.png)
-
-## Tablet UI
-
-![Tablet UI](designs/screens/ui-tablet.png)
-
-## Mobile UI
-
-![Mobile UI](designs/screens/ui-mobile.png)
-
----
-
-# Features
-
-## Document Ingestion
-
-Supports:
-
-- PDF
-- DOCX
-- Markdown
-- CSV
-
-## Semantic Search
-
-- Vector search
-- Similarity ranking
-- Metadata retrieval
-
-## RAG Pipeline
-
-- Grounded answers
-- Context-aware generation
-- Hallucination reduction
-
-## Citations
-
-Every answer contains:
-
-- source file
-- chunk id
-- similarity score
-
-## Export Support
-
-- Word (.docx)
-- PDF (.pdf)
-
-## Evaluation
-
-Tracks:
-
-- Latency
-- Recall@K
-- Citation Coverage
-- Retrieval Accuracy
-
----
-
-# Technology Stack
-
-| Layer        | Technology             |
-| ------------ | ---------------------- |
-| LLM          | Ollama                 |
-| Models       | Qwen 2.5 / Llama 3.1   |
-| Embeddings   | BAAI/bge-small-en-v1.5 |
-| Vector DB    | ChromaDB               |
-| Backend      | FastAPI                |
-| Frontend     | Next.js                |
-| PDF Parsing  | PyMuPDF                |
-| DOCX Parsing | docx2txt               |
-| CSV Parsing  | pandas                 |
-| Exports      | python-docx, reportlab |
-| Logging      | JSON Logs              |
-| Environment  | python-dotenv          |
-
----
-
-# Project Structure
-
-```text
-ai-knowledge-assistant/
-│
-├── api/
-│   ├── main.py
-│   ├── models.py
-│   └── middleware.py
-│
-├── core/
-│   ├── ingest.py
-│   ├── chunker.py
-│   ├── embedder.py
-│   ├── retriever.py
-│   └── rag.py
-│
-├── ui/
-│
-├── tools/
-│   ├── synth_data.py
-│   └── eval.py
-│
-├── docs/
-│   ├── HLD.md
-│   ├── LLD.md
-│   └── images/
-│       ├── hld.png
-│       ├── lld.png
-│       ├── ui-desktop.png
-│       ├── ui-tablet.png
-│       └── ui-mobile.png
-│
-├── data/
-│   ├── raw/
-│   └── processed/
-│
-├── vector_store/
-├── exports/
-├── logs/
-│
-├── .env.example
-├── .gitignore
-├── requirements.txt
-├── Makefile
-└── README.md
+    ┌────────────────────────────────────────────────────────┐
+    │                       Next.js UI                       │
+    └───────────────────────────┬────────────────────────────┘
+                                │ HTTP API
+    ┌───────────────────────────▼────────────────────────────┐
+    │                      FastAPI Server                    │
+    └───────────────────────────┬────────────────────────────┘
+                                │
+        ┌───────────────────────┼───────────────────────┐
+        │                       │                       │
+┌───────▼───────┐       ┌───────▼───────┐       ┌───────▼───────┐
+│  ChromaDB DB  │       │  Ollama LLM   │       │ Document Prep │
+│  (Vector store)       │  (Local Inference)    │ (Word / PDF)  │
+└───────────────┘       └───────────────┘       └───────────────┘
 ```
 
 ---
 
-# Installation
+## Technical Stack
 
-## Clone Repository
+| Layer | Technology / Package | Description |
+|---|---|---|
+| **Frontend** | Next.js 16 (React 19), Tailwind CSS v4, Lucide Icons | Premium, dark-mode, mobile-responsive user interface |
+| **Backend** | FastAPI, Uvicorn, Pydantic | Fast, asynchronous web server and API models |
+| **Database** | ChromaDB | Lightweight, serverless vector database |
+| **Embeddings** | `BAAI/bge-small-en-v1.5` (via SentenceTransformers) | Local state-of-the-art semantic embedding model |
+| **Inference LLM** | Ollama (`qwen2.5:1.5b`) | Fast local LLM executing in under 1.5 GB memory |
+| **Document Parsers** | PyMuPDF, docx2txt, Pandas | Ingestion parsers for PDF, Word, Markdown, and CSV files |
+| **Export Engines** | python-docx, ReportLab | Memory-streamed Word and PDF report generators |
 
+---
+
+## Installation & Setup
+
+### 1. Prerequisites
+- **Python 3.10+** (Python 3.14 recommended)
+- **Node.js 18+** & npm
+- **Ollama** installed on your host system
+
+---
+
+### 2. Clone the Repository
 ```bash
 git clone <repository-url>
 cd ai-knowledge-assistant
@@ -203,328 +78,146 @@ cd ai-knowledge-assistant
 
 ---
 
-## Create Virtual Environment
+### 3. Setup Backend Environment
 
-Windows
+1. **Create and Activate a Virtual Environment:**
+   ```powershell
+   # Windows (PowerShell)
+   python -m venv .venv
+   .venv\Scripts\activate
 
+   # Linux/macOS
+   python -m venv .venv
+   source .venv/bin/activate
+   ```
+
+2. **Install Dependencies:**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+3. **Configure Environment Variables:**
+   Create a `.env` file in the root directory:
+   ```env
+   OLLAMA_URL=http://localhost:11434
+   OLLAMA_MODEL=qwen2.5:1.5b
+   TOP_K=5
+   ```
+
+---
+
+### 4. Setup Local LLM (Ollama)
+Ensure the Ollama application is running on your computer. Download the recommended model by running:
 ```bash
-python -m venv venv
-venv\Scripts\activate
-```
+# Windows (PowerShell)
+& "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" pull qwen2.5:1.5b
 
-Linux/macOS
-
-```bash
-python -m venv venv
-source venv/bin/activate
+# Linux/macOS
+ollama pull qwen2.5:1.5b
 ```
 
 ---
 
-## Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
----
-
-## Install Ollama
-
-Install:
-
-```text
-https://ollama.com
-```
-
-Download model:
-
-```bash
-ollama pull qwen2.5:7b
-```
-
-or
-
-```bash
-ollama pull llama3.1:8b
-```
-
-Start Ollama:
-
-```bash
-ollama serve
-```
-
----
-
-# Environment Variables
-
-Create `.env`
-
-```env
-OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=qwen2.5:7b
-CHROMA_PATH=vector_store
-TOP_K=5
-```
-
----
-
-# Running the Application
-
-## Step 1 — Generate Sample Documents
-
-```bash
-python tools/synth_data.py
-```
-
----
-
-## Step 2 — Run Ingestion
-
-```bash
-python -m core.ingest
-```
-
-Output:
-
-```text
-data/processed/chunks.json
-```
-
----
-
-## Step 3 — Generate Embeddings
-
-```bash
-python -m core.embedder
-```
-
-Output:
-
-```text
-vector_store/
-```
-
----
-
-## Step 4 — Start Backend
-
-```bash
-uvicorn api.main:app --reload
-```
-
-Backend URL:
-
-```text
-http://localhost:8000
-```
-
-Swagger:
-
-```text
-http://localhost:8000/docs
-```
-
----
-
-## Step 5 — Start Frontend
-
+### 5. Setup Frontend Environment
+Go to the `ui` directory and install the Node packages:
 ```bash
 cd ui
 npm install
+cd ..
+```
+
+---
+
+## Running the Application
+
+### Step 1: Start the Backend API
+Activate the virtual environment and run the Uvicorn server:
+```bash
+# Inside root folder with active .venv
+uvicorn api.main:app --reload
+```
+- **Backend Port:** [http://127.0.0.1:8000](http://127.0.0.1:8000)
+- **Swagger Documentation:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+
+### Step 2: Start the Next.js Frontend
+Open a separate terminal window, navigate to the `ui` folder, and launch the dev server:
+```bash
+cd ui
 npm run dev
 ```
+- **Frontend Port:** [http://localhost:3000](http://localhost:3000)
 
-Frontend:
-
-```text
-http://localhost:3000
-```
-
----
-
-# API Endpoints
-
-## Health Check
-
-```http
-GET /health
-```
+### Step 3: Ingest and Index Documents
+1. Open your browser and navigate to [http://localhost:3000](http://localhost:3000).
+2. The `data/raw/` directory already contains a sample `git_and_github.md` document.
+3. Click the **"Sync Documents"** button on the bottom left of the sidebar.
+4. The backend will parse the raw files, split them into chunks, generate embeddings, and load them into ChromaDB.
+5. Ask your first query! For example: *"What are the three stages of Git?"* or *"Why is Git important?"*.
 
 ---
 
-## Ask Question
+## API Endpoints
 
-```http
-POST /ask
-```
+### 1. Ask Query
+- **URL:** `POST /ask`
+- **Payload:**
+  ```json
+  {
+    "question": "What is detached HEAD state?"
+  }
+  ```
+- **Response:**
+  ```json
+  {
+    "answer": "A detached HEAD state occurs when your HEAD points directly to a specific commit rather than a branch...",
+    "citations": [
+      {
+        "source": "git_and_github.md",
+        "chunk_id": "markdown_git_and_github_chunk_011",
+        "score": 0.875
+      }
+    ],
+    "latency_ms": 1150,
+    "query_id": "q_20260710_123512"
+  }
+  ```
 
-Request:
+### 2. Re-index Documents
+- **URL:** `POST /reindex`
+- **Response:**
+  ```json
+  {
+    "status": "success",
+    "total_chunks": 34
+  }
+  ```
 
-```json
-{
-  "question": "What is the leave policy?",
-  "top_k": 5
-}
-```
+### 3. File Upload
+- **URL:** `POST /upload`
+- **Request:** Multi-part Form Data containing the document `file` (supports `.pdf`, `.docx`, `.md`, `.txt`, `.csv`).
 
----
+### 4. Export Word Document
+- **URL:** `GET /export/word?query_id=<query_id>`
+- **Response:** Streams a formatted Word report containing query metadata, the question, the LLM's answer, and a citation summary table.
 
-## Reindex Documents
-
-```http
-POST /reindex
-```
-
----
-
-## Export Word
-
-```http
-GET /export/word?query_id=<query_id>
-```
-
----
-
-## Export PDF
-
-```http
-GET /export/pdf?query_id=<query_id>
-```
-
----
-
-# Evaluation
-
-Run evaluation:
-
-```bash
-make eval
-```
-
-Metrics:
-
-- Recall@K
-- Citation Coverage
-- Latency
-- Source Hit Rate
-
-Output:
-
-```text
-logs/eval_results.json
-```
+### 5. Export PDF Document
+- **URL:** `GET /export/pdf?query_id=<query_id>`
+- **Response:** Streams a print-ready, styled PDF report (formatted table columns, custom page geometry, zebra-stripes) generated via ReportLab.
 
 ---
 
-# Makefile Commands
+## Verification & Makefile
 
-```bash
-make install
-make reindex
-make run-api
-make run-ui
-make run
-make eval
-make clean
-```
+You can run these developer commands directly from the root using `make` (if installed on your OS):
+- `make install` - Installs Python requirements and npm packages.
+- `make run-api` - Starts the FastAPI uvicorn backend.
+- `make run-ui` - Launches the Next.js development server.
+- `make reindex` - Runs the ingestion pipeline to rebuild database index.
+- `make eval` - Executes the evaluation test suite (`tools/eval.py`) to generate a recall/latency report.
+- `make clean` - Clears database index, logs, and temporary caches.
 
 ---
 
-# Security
+## License
 
-Implemented:
-
-- Environment variables
-- Basic API protection
-- PII redaction support
-- Structured logging
-
-Potential Improvements:
-
-- JWT authentication
-- Role-based access control
-- Audit logging
-
----
-
-# Future Enhancements
-
-- Hybrid Search (BM25 + Vector Search)
-- Cross Encoder Re-ranking
-- Streaming Responses
-- Multi-user Support
-- Docker Deployment
-- Azure OpenAI Integration
-- AWS Bedrock Integration
-- Usage Analytics Dashboard
-
----
-
-# Demo Flow
-
-### 1. Architecture Walkthrough
-
-Explain:
-
-- HLD
-- LLD
-- Data Flow
-
-### 2. Ingestion Demo
-
-```bash
-make reindex
-```
-
-### 3. Vector Search Demo
-
-```python
-from core.retriever import search
-search("What is the leave policy?")
-```
-
-### 4. Live Chat Demo
-
-Ask:
-
-- What is the leave policy?
-- How do I deploy code?
-- Who should I contact for IT support?
-
-### 5. Evaluation Demo
-
-```bash
-make eval
-```
-
----
-
-# Success Criteria
-
-The project is considered complete when:
-
-- Documents are successfully ingested
-- Chunks are generated
-- Embeddings are stored
-- Vector search returns relevant results
-- RAG pipeline generates grounded answers
-- Citations are displayed
-- Exports work correctly
-- Evaluation metrics are produced
-- End-to-end demo works successfully
-
----
-
-# License
-
-MIT License
-
----
-
-# Author
-
-Niraj
-
-AI Knowledge Assistant – Internship Onboarding Project
+This project is licensed under the MIT License.
