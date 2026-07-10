@@ -110,7 +110,7 @@ Every answer contains:
 ## Export Support
 
 - Word (.docx)
-- Excel (.xlsx)
+- PDF (.pdf)
 
 ## Evaluation
 
@@ -136,7 +136,7 @@ Tracks:
 | PDF Parsing  | PyMuPDF                |
 | DOCX Parsing | docx2txt               |
 | CSV Parsing  | pandas                 |
-| Exports      | python-docx, openpyxl  |
+| Exports      | python-docx, reportlab |
 | Logging      | JSON Logs              |
 | Environment  | python-dotenv          |
 
@@ -387,10 +387,10 @@ GET /export/word?query_id=<query_id>
 
 ---
 
-## Export Excel
+## Export PDF
 
 ```http
-GET /export/excel?query_id=<query_id>
+GET /export/pdf?query_id=<query_id>
 ```
 
 ---
