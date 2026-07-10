@@ -1,15 +1,9 @@
 import fitz
 from pathlib import Path
 
-# read pdf files using PyMuPDF (fitz) and return the text content as a string.
+# Parse PDF files and return text content.
 def read_pdf(filepath: Path) -> str:
     doc = fitz.open(filepath)
-
-    pages = []
-
-    for page in doc:
-        pages.append(page.get_text())
-
+    text = "\n".join(page.get_text() for page in doc)
     doc.close()
-    
-    return "\n".join(pages)
+    return text
