@@ -35,8 +35,8 @@ export const getExportWordUrl = (queryId) => {
   return `${API_BASE_URL}/export/word?query_id=${queryId}`;
 };
 
-export const getExportExcelUrl = (queryId) => {
-  return `${API_BASE_URL}/export/excel?query_id=${queryId}`;
+export const getExportPdfUrl = (queryId) => {
+  return `${API_BASE_URL}/export/pdf?query_id=${queryId}`;
 };
 
 export const downloadExportFile = async (url, filename) => {

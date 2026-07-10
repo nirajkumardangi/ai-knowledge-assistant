@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException, status, File, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
-from core.exporter import generate_word_export, generate_excel_export
+from core.exporter import generate_word_export, generate_pdf_export
 from api.models import QuestionRequest, AskResponse, ReindexResponse, Citation
 from core.config import PROJECT_ROOT
 from core.rag import ask_question
@@ -191,9 +191,9 @@ def export_word(query_id: str):
         )
 
 
-@app.get("/export/excel", status_code=status.HTTP_200_OK)
-def export_excel(query_id: str):
-    # Stream query result as a formatted Excel workbook.
+@app.get("/export/pdf", status_code=status.HTTP_200_OK)
+def export_pdf(query_id: str):
+    # Stream query result as a formatted PDF document.
     query = get_query_log(query_id)
     if not query:
         raise HTTPException(
@@ -202,18 +202,18 @@ def export_excel(query_id: str):
         )
 
     try:
-        file_stream = generate_excel_export(query)
+        file_stream = generate_pdf_export(query)
         timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-        filename = f"RAG_Export_{query_id}_{timestamp_str}.xlsx"
+        filename = f"RAG_Export_{query_id}_{timestamp_str}.pdf"
 
         return StreamingResponse(
             file_stream,
-            media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            media_type="application/pdf",
             headers={"Content-Disposition": f"attachment; filename={filename}"}
         )
     except Exception as e:
-        print(f"[API ERROR] Excel export failed: {e}")
+        print(f"[API ERROR] PDF export failed: {e}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail=f"Excel export failed: {str(e)}"
+            detail=f"PDF export failed: {str(e)}"
         )

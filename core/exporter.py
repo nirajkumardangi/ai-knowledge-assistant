@@ -9,8 +9,10 @@ from datetime import datetime
 from docx import Document
 from docx.shared import Pt, RGBColor
 from docx.enum.text import WD_ALIGN_PARAGRAPH
-from openpyxl import Workbook
-from openpyxl.styles import Font, Alignment, PatternFill, Border, Side
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib import colors
 
 def generate_word_export(query: dict) -> BytesIO:
     """
@@ -155,128 +157,163 @@ def generate_word_export(query: dict) -> BytesIO:
     file_stream.seek(0)
     return file_stream
 
-def generate_excel_export(query: dict) -> BytesIO:
+def generate_pdf_export(query: dict) -> BytesIO:
     """
-    Generate a styled Excel workbook containing the query metadata, response summary, and citations.
+    Generate a styled PDF document containing the query metadata, 
+    original question, RAG answer, and source citations.
     """
-    wb = Workbook()
+    buffer = BytesIO()
     
-    # Sheet 1: Query Details
-    ws1 = wb.active
-    ws1.title = "Query Details"
-    ws1.views.sheetView[0].showGridLines = True
+    doc = SimpleDocTemplate(
+        buffer,
+        pagesize=letter,
+        rightMargin=54,
+        leftMargin=54,
+        topMargin=54,
+        bottomMargin=54
+    )
     
-    # Stylings
-    font_title = Font(name="Segoe UI", size=16, bold=True, color="0F172A")
-    font_header = Font(name="Segoe UI", size=11, bold=True, color="FFFFFF")
-    font_bold = Font(name="Segoe UI", size=10, bold=True, color="334155")
-    font_regular = Font(name="Segoe UI", size=10, color="334155")
+    styles = getSampleStyleSheet()
     
-    fill_header = PatternFill(start_color="3B82F6", end_color="3B82F6", fill_type="solid") # Blue 500
-    fill_zebra = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")  # Slate 50
+    title_style = ParagraphStyle(
+        'DocTitle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=20,
+        leading=24,
+        textColor=colors.HexColor('#0F172A'),
+        alignment=1
+    )
     
-    border_side = Side(border_style="thin", color="E2E8F0")
-    cell_border = Border(left=border_side, right=border_side, top=border_side, bottom=border_side)
+    subtitle_style = ParagraphStyle(
+        'DocSubtitle',
+        parent=styles['Normal'],
+        fontName='Helvetica-Oblique',
+        fontSize=11,
+        leading=14,
+        textColor=colors.HexColor('#3B82F6'),
+        alignment=1
+    )
     
-    # Set Title Block
-    ws1["A1"] = "RAG Assistant Query Summary"
-    ws1["A1"].font = font_title
-    ws1.merge_cells("A1:C1")
-    ws1.row_dimensions[1].height = 35
-    ws1.cell(row=1, column=1).alignment = Alignment(vertical="center")
+    h2_style = ParagraphStyle(
+        'SectionHeading',
+        parent=styles['Heading2'],
+        fontName='Helvetica-Bold',
+        fontSize=12,
+        leading=16,
+        textColor=colors.HexColor('#0F172A'),
+        spaceBefore=14,
+        spaceAfter=6,
+        keepWithNext=True
+    )
+    
+    body_style = ParagraphStyle(
+        'BodyTextCustom',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=10,
+        leading=14,
+        textColor=colors.HexColor('#334155'),
+        spaceAfter=10
+    )
+    
+    question_style = ParagraphStyle(
+        'QuestionCustom',
+        parent=styles['Normal'],
+        fontName='Helvetica-BoldOblique',
+        fontSize=10.5,
+        leading=14.5,
+        textColor=colors.HexColor('#3B82F6'),
+        leftIndent=15,
+        spaceAfter=10
+    )
+    
+    table_header_style = ParagraphStyle(
+        'TableHeader',
+        parent=styles['Normal'],
+        fontName='Helvetica-Bold',
+        fontSize=9,
+        leading=11,
+        textColor=colors.white
+    )
+    
+    table_cell_style = ParagraphStyle(
+        'TableCell',
+        parent=styles['Normal'],
+        fontName='Helvetica',
+        fontSize=9,
+        leading=12,
+        textColor=colors.HexColor('#334155')
+    )
 
-    # Table Header
-    ws1["A3"] = "Metric / Field"
-    ws1["B3"] = "Value"
-    ws1["A3"].font = font_header
-    ws1["A3"].fill = fill_header
-    ws1["B3"].font = font_header
-    ws1["B3"].fill = fill_header
-    ws1.row_dimensions[3].height = 24
+    story = []
     
-    details = [
-        ("Query ID", query.get("query_id")),
-        ("Timestamp", query.get("timestamp")),
-        ("Latency (ms)", query.get("latency_ms")),
-        ("Question", query.get("question")),
-        ("Answer", query.get("answer")),
-        ("Citations Count", query.get("citation_count")),
-        ("Top Match Score", query.get("top_chunk_score")),
-    ]
-
-    row_idx = 4
-    for label, val in details:
-        cell_lbl = ws1.cell(row=row_idx, column=1, value=label)
-        cell_lbl.font = font_bold
-        cell_lbl.border = cell_border
+    story.append(Paragraph("AI Knowledge Assistant", title_style))
+    story.append(Spacer(1, 4))
+    story.append(Paragraph("Query & Response Grounded Report", subtitle_style))
+    story.append(Spacer(1, 15))
+    
+    divider = Table([[""]], colWidths=[504], rowHeights=[1])
+    divider.setStyle(TableStyle([
+        ('LINEABOVE', (0,0), (-1,-1), 1, colors.HexColor('#E2E8F0')),
+        ('TOPPADDING', (0,0), (-1,-1), 0),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 0),
+    ]))
+    story.append(divider)
+    story.append(Spacer(1, 15))
+    
+    story.append(Paragraph("1. Session Metadata", h2_style))
+    
+    latency = f"{query.get('latency_ms')} ms"
+    score = f"{round(query.get('top_chunk_score', 0.0) * 100, 2)}% similarity"
+    meta_text = (
+        f"<b>Query ID:</b> {query.get('query_id')}<br/>"
+        f"<b>Generated:</b> {query.get('timestamp')}<br/>"
+        f"<b>LLM Latency:</b> {latency}<br/>"
+        f"<b>Top Chunk Match:</b> {score}"
+    )
+    story.append(Paragraph(meta_text, body_style))
+    
+    story.append(Paragraph("2. User Query", h2_style))
+    story.append(Paragraph(f"\"{query.get('question')}\"", question_style))
+    
+    story.append(Paragraph("3. Grounded Answer", h2_style))
+    # Replace newlines with <br/> to display formatted paragraphs
+    formatted_answer = query.get("answer").replace('\n', '<br/>')
+    story.append(Paragraph(formatted_answer, body_style))
+    
+    story.append(Paragraph("4. Context Citations", h2_style))
+    citations_data = query.get("citations", [])
+    
+    if not citations_data:
+        story.append(Paragraph("No source documents were cited for this response.", body_style))
+    else:
+        table_data = [[
+            Paragraph("Source File", table_header_style),
+            Paragraph("Chunk ID", table_header_style),
+            Paragraph("Score", table_header_style)
+        ]]
         
-        cell_val = ws1.cell(row=row_idx, column=2, value=val)
-        cell_val.font = font_regular
-        cell_val.border = cell_border
-        
-        # Zebra formatting
-        if row_idx % 2 == 0:
-            cell_lbl.fill = fill_zebra
-            cell_val.fill = fill_zebra
-        
-        # Alignments
-        if label in ["Question", "Answer"]:
-            cell_val.alignment = Alignment(wrap_text=True, vertical="top")
-        else:
-            cell_val.alignment = Alignment(vertical="center")
+        for citation in citations_data:
+            pct = f"{round(citation.get('score', 0.0) * 100, 1)}%"
+            table_data.append([
+                Paragraph(str(citation.get("source", "unknown")), table_cell_style),
+                Paragraph(str(citation.get("chunk_id", "unknown")), table_cell_style),
+                Paragraph(pct, table_cell_style)
+            ])
             
-        row_idx += 1
+        t = Table(table_data, colWidths=[200, 204, 100])
+        t.setStyle(TableStyle([
+            ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#3B82F6')),
+            ('ALIGN', (0,0), (-1,-1), 'LEFT'),
+            ('VALIGN', (0,0), (-1,-1), 'MIDDLE'),
+            ('TOPPADDING', (0,0), (-1,-1), 6),
+            ('BOTTOMPADDING', (0,0), (-1,-1), 6),
+            ('ROWBACKGROUNDS', (0,1), (-1,-1), [colors.white, colors.HexColor('#F8FAFC')]),
+            ('GRID', (0,0), (-1,-1), 0.5, colors.HexColor('#E2E8F0')),
+        ]))
+        story.append(t)
         
-        # Add word-wrap to rows
-    
-    ws1.column_dimensions["A"].width = 20
-    ws1.column_dimensions["B"].width = 75
-
-    # Sheet 2: Citations List
-    ws2 = wb.create_sheet(title="Citations List")
-    ws2.views.sheetView[0].showGridLines = True
-    
-    ws2["A1"] = "Retrieved Source Chunks"
-    ws2["A1"].font = font_title
-    ws2.merge_cells("A1:C1")
-    ws2.row_dimensions[1].height = 35
-    ws2.cell(row=1, column=1).alignment = Alignment(vertical="center")
-    
-    # Headers
-    ws2["A3"] = "Source Document"
-    ws2["B3"] = "Chunk ID"
-    ws2["C3"] = "Cosine Similarity Score"
-    
-    for col in ["A", "B", "C"]:
-        cell = ws2[f"{col}3"]
-        cell.font = font_header
-        cell.fill = fill_header
-        cell.alignment = Alignment(horizontal="center", vertical="center")
-        
-    ws2.row_dimensions[3].height = 24
-
-    citations_list = query.get("citations", [])
-    c_row_idx = 4
-    for citation in citations_list:
-        c1 = ws2.cell(row=c_row_idx, column=1, value=citation.get("source"))
-        c2 = ws2.cell(row=c_row_idx, column=2, value=citation.get("chunk_id"))
-        c3 = ws2.cell(row=c_row_idx, column=3, value=citation.get("score"))
-        
-        for c in [c1, c2, c3]:
-            c.font = font_regular
-            c.border = cell_border
-            if c_row_idx % 2 == 0:
-                c.fill = fill_zebra
-        
-        c3.alignment = Alignment(horizontal="right")
-        c_row_idx += 1
-        
-    ws2.column_dimensions["A"].width = 30
-    ws2.column_dimensions["B"].width = 30
-    ws2.column_dimensions["C"].width = 25
-
-    # Write workbook to memory stream
-    file_stream = BytesIO()
-    wb.save(file_stream)
-    file_stream.seek(0)
-    return file_stream
+    doc.build(story)
+    buffer.seek(0)
+    return buffer
