@@ -20,7 +20,7 @@ This project delivers a **100% offline, privacy-focused RAG system** that resolv
 - **Lightweight Local LLM:** Configured for `qwen2.5:1.5b` via Ollama to ensure lightning-fast text generation even on standard, low-spec laptops (under 16GB RAM, no dedicated GPU) without system freezes.
 - **ChatGPT-Like Rich Text UI:** Custom UI parsing for Markdown headers, bold styles, bullets, numbered lists, and code blocks.
 - **Interactive Code Blocks:** Displays terminal and programming codes inside stylized containers equipped with a one-click **"Copy code"** feature.
-- **Smart Greetings Filter:** Automatically bypasses vector database queries for simple greetings (like *"hello"*, *"hey good morning"*, *"yo"*) to respond in under 1 second without showing redundant sources or export buttons.
+- **Smart Greetings Filter:** Automatically bypasses vector database queries for simple greetings (like _"hello"_, _"hey good morning"_, _"yo"_) to respond in under 1 second without showing redundant sources or export buttons.
 - **Mobile Responsive Layout:** A dynamic layout with a sidebar drawer that slides in from the left on mobile devices, complete with a backdrop overlay and close triggers.
 - **Document Export System:** Instant download of query answers and citations as styled Word (.docx) documents or beautifully formatted PDFs (.pdf) generated via `ReportLab`.
 - **System Evaluation Tool:** An automated script to generate synthetic QA pairs and score the pipeline on Recall, Latency, and Citation coverage.
@@ -87,6 +87,7 @@ The project consists of three main components: a core RAG processor, a FastAPI b
 ## Application Screenshots
 
 ### Desktop Workspace
+
 Below is the default desktop view of the AI Knowledge Assistant showing the clean, responsive interface, interactive markdown rendering, collapsible sources cited section, and export buttons:
 
 ![Desktop UI](designs/screens/ui-desktop.png)
@@ -95,20 +96,20 @@ Below is the default desktop view of the AI Knowledge Assistant showing the clea
 
 ## Technology Stack
 
-| Layer | Technology | Purpose |
-| :--- | :--- | :--- |
-| **LLM Interface** | Ollama | Runs local model APIs on port 11434 |
-| **Local Model** | Qwen 2.5 (1.5B / 7B) | Local text generation and reasoning |
-| **Embeddings** | BAAI/bge-small-en-v1.5 | Generates local sentence vector embeddings |
-| **Vector DB** | ChromaDB | Persistent local database for embeddings |
-| **Backend** | FastAPI | Hosts REST endpoints and handles requests |
-| **Frontend** | Next.js 16 (React 19) | Modern, responsive dark-themed dashboard |
-| **PDF Parser** | PyMuPDF (fitz) | Extracts high-quality text from PDF files |
-| **Word Parser** | docx2txt | Parses docx document archives into plain text |
-| **CSV Parser** | pandas | Reads spreadsheets and tabulates records |
-| **Word Exporter**| python-docx | Generates structured Office Word files |
-| **PDF Exporter** | ReportLab | Compiles formatted PDF files with tables |
-| **Styles** | Tailwind CSS v4 | Provides visual layouts and dark theme |
+| Layer             | Technology             | Purpose                                       |
+| :---------------- | :--------------------- | :-------------------------------------------- |
+| **LLM Interface** | Ollama                 | Runs local model APIs on port 11434           |
+| **Local Model**   | Qwen 2.5 (1.5B / 7B)   | Local text generation and reasoning           |
+| **Embeddings**    | BAAI/bge-small-en-v1.5 | Generates local sentence vector embeddings    |
+| **Vector DB**     | ChromaDB               | Persistent local database for embeddings      |
+| **Backend**       | FastAPI                | Hosts REST endpoints and handles requests     |
+| **Frontend**      | Next.js 16 (React 19)  | Modern, responsive dark-themed dashboard      |
+| **PDF Parser**    | PyMuPDF (fitz)         | Extracts high-quality text from PDF files     |
+| **Word Parser**   | docx2txt               | Parses docx document archives into plain text |
+| **CSV Parser**    | pandas                 | Reads spreadsheets and tabulates records      |
+| **Word Exporter** | python-docx            | Generates structured Office Word files        |
+| **PDF Exporter**  | ReportLab              | Compiles formatted PDF files with tables      |
+| **Styles**        | Tailwind CSS v4        | Provides visual layouts and dark theme        |
 
 ---
 
@@ -186,11 +187,13 @@ TOP_K=5
 Follow these steps to set up the application on your computer:
 
 ### Prerequisites
+
 - Python 3.10+ (Python 3.14 was verified on Windows)
 - Node.js 18+ & npm
 - Git
 
 ### Step 1: Install Ollama & Pull Local LLM
+
 1. Download and install **Ollama** from the official website: [ollama.com](https://ollama.com).
 2. Start the Ollama application (confirm it is running by checking the tray icon).
 3. Open your terminal and run the following command to download the lightweight model:
@@ -199,6 +202,7 @@ Follow these steps to set up the application on your computer:
    ```
 
 ### Step 2: Setup Python Virtual Environment
+
 1. Open a terminal in the project root:
    ```bash
    python -m venv .venv
@@ -218,6 +222,7 @@ Follow these steps to set up the application on your computer:
    ```
 
 ### Step 3: Ingest & Sync Documents
+
 1. Ensure the directories inside `data/raw/` contain document files. (To test immediately, some mock documentation like `git_and_github.md` is provided under `data/raw/markdown/`).
 2. Run the ingestion process to parse and cache text chunks:
    ```bash
@@ -229,13 +234,17 @@ Follow these steps to set up the application on your computer:
    ```
 
 ### Step 4: Launch Backend API Server
+
 Start the FastAPI server on port 8000:
+
 ```bash
 uvicorn api.main:app --reload
 ```
+
 - API Docs (Swagger): [http://localhost:8000/docs](http://localhost:8000/docs)
 
 ### Step 5: Launch Next.js Frontend UI
+
 1. Open a separate terminal window and navigate to the `ui/` directory:
    ```bash
    cd ui
@@ -255,6 +264,7 @@ uvicorn api.main:app --reload
 ## API Endpoints Reference
 
 ### 1. Submit Question (RAG Query)
+
 - **Endpoint:** `POST /ask`
 - **Request Body:**
   ```json
@@ -279,6 +289,7 @@ uvicorn api.main:app --reload
   ```
 
 ### 2. Sync / Reindex Database
+
 - **Endpoint:** `POST /reindex`
 - **Description:** Scans the raw folders, runs text parsers, rebuilds document chunks, generates new embeddings, and updates ChromaDB.
 - **Response:**
@@ -290,15 +301,18 @@ uvicorn api.main:app --reload
   ```
 
 ### 3. Upload File
+
 - **Endpoint:** `POST /upload`
 - **Request:** Form-Data containing `file`
 - **Description:** Saves files under corresponding subfolders depending on extensions. Supports `.pdf` -> `/pdf`, `.docx` -> `/docx`, `.md`/`.txt` -> `/markdown`, and `.csv` -> `/csv`.
 
 ### 4. Export to Word
+
 - **Endpoint:** `GET /export/word?query_id=<query_id>`
 - **Response:** Streams a formatted `.docx` file containing report metadata, question, answer, and a citation summary table.
 
 ### 5. Export to PDF
+
 - **Endpoint:** `GET /export/pdf?query_id=<query_id>`
 - **Response:** Streams an optimized, styled `.pdf` file compiled using `ReportLab`.
 
@@ -307,9 +321,11 @@ uvicorn api.main:app --reload
 ## Advanced UI/UX Enhancements
 
 ### ChatGPT-Style Markdown Rendering
+
 To keep responses legible, the client application features a robust Markdown parser. Instead of rendering raw text, it structures headers, formats list markers into HTML bullets, and converts inline backticks into stylized blocks.
 
 ### Interactive Code Blocks with Copy Feature
+
 When the LLM outputs command-line scripts or program scripts, they are captured in dedicated dark panels. The header bar of each code block displays the programming language and includes an interactive **"Copy code"** button that changes to a green **"Copied!"** checkmark on success.
 
 ```text
@@ -321,17 +337,22 @@ When the LLM outputs command-line scripts or program scripts, they are captured 
 ```
 
 ### Collapsible Grounding Citations
+
 To keep the chat clean, citations are presented in a collapsible **"Sources cited"** accordion under each response. Expanding it reveals:
+
 - The exact source document name.
 - Similarity matching percentage (e.g., `87% match`).
 - A visual, colored similarity progress bar (green for high match, orange for moderate).
 - The matching chunk ID.
 
 ### Export Systems (Word & PDF)
+
 Every valid assistant response includes buttons to export the answer segment. You can download either a styled Word document or a formatted PDF generated dynamically with metadata, user query, RAG answer, and citations tables.
 
 ### Responsive Mobile UI Overlay Drawer
+
 The layout scales perfectly down to mobile screens.
+
 - **Mobile Viewport:** The left-hand sidebar is hidden, and a **Menu (☰)** button appears in the top header.
 - **Drawer Mechanism:** Clicking the menu button slides the sidebar out from the left. A semi-transparent backdrop overlay covers the rest of the workspace.
 - **Dismiss Actions:** Clicking the backdrop, selecting a chat log, clicking "New Conversation", or clicking the close **"X"** button will slide the sidebar out of view.
@@ -341,9 +362,11 @@ The layout scales perfectly down to mobile screens.
 ## RAG Pipeline Performance Optimizations
 
 ### Smart Greetings Detection
-Standard RAG architectures execute vector database searches for every user input. For casual inputs (e.g., *"hi"*, *"good morning buddy"*, *"yo"*), this results in unnecessary search latency (often 10+ seconds on CPU hardware) and displays irrelevant sources.
+
+Standard RAG architectures execute vector database searches for every user input. For casual inputs (e.g., _"hi"_, _"good morning buddy"_, _"yo"_), this results in unnecessary search latency (often 10+ seconds on CPU hardware) and displays irrelevant sources.
 
 Our pipeline resolves this by pre-processing user questions:
+
 ```python
 def is_greeting(text: str) -> bool:
     cleaned = text.strip().lower().replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ")
@@ -357,12 +380,15 @@ def is_greeting(text: str) -> bool:
     }
     return all(w in greeting_words for w in words)
 ```
+
 If a greeting is detected, **it bypasses vector database queries entirely**, reducing latency to under a second, clearing the citations list, and rendering a casual, conversational response.
 
 ### Context Length Capping
+
 To ensure the local LLM doesn't crawl or freeze under hardware limitations, individual retrieved text chunks are trimmed to `300` characters, and the total context block fed into the prompt is capped at `1500` characters. This ensures fast response times (10-15 seconds) even on basic systems.
 
 ### Robust Request Timeouts
+
 First-time LLM requests require Ollama to load the model into memory. On CPU systems, this cold start can take up to 40 seconds. We increased the HTTP post request timeout in `core/rag.py` to `120.0` seconds to fully accommodate this cold-start delay without failing.
 
 ---
@@ -380,6 +406,7 @@ The project includes built-in tools to validate system accuracy and evaluate per
    - **Citation Hit Rate:** Measures the accuracy of source files listed.
 
 Run evaluation by executing:
+
 ```bash
 python tools/eval.py
 ```
