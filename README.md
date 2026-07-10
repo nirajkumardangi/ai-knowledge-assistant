@@ -1,189 +1,310 @@
-# Enterprise AI Knowledge Assistant
+# AI Knowledge Assistant (Local RAG)
 
-An advanced, offline-first Retrieval-Augmented Generation (RAG) assistant designed to query internal company documents—such as HR policies, deployment guides, SOPs, and team FAQs—and return grounded answers with inline citations.
+An enterprise-grade, fully local Retrieval-Augmented Generation (RAG) internal knowledge assistant. This application parses, indexes, and queries internal company documentation (PDF, DOCX, Markdown, CSV, TXT) offline, leveraging a lightweight local Large Language Model (LLM) and vector database to answer queries with precise document citations and exportable reports.
 
-Built using **FastAPI**, **Next.js**, **ChromaDB**, **Sentence Transformers**, and **Ollama**, this project runs entirely locally, ensuring that sensitive organizational data never leaves your infrastructure.
+---
+
+## Table of Contents
+1. [Overview & Problem Statement](#overview--problem-statement)
+2. [Key Features](#key-features)
+3. [System Architecture](#system-architecture)
+   - [High-Level Design (HLD)](#high-level-design-hld)
+   - [Low-Level Design (LLD)](#low-level-design-lld)
+   - [Data Flow Pipeline](#data-flow-pipeline)
+4. [Technology Stack](#technology-stack)
+5. [Directory Structure](#directory-structure)
+6. [Environment Variables Configuration](#environment-variables-configuration)
+7. [Installation & Local Setup](#installation--local-setup)
+   - [Prerequisites](#prerequisites)
+   - [Step 1: Install Ollama & Pull Local LLM](#step-1-install-ollama--pull-local-llm)
+   - [Step 2: Setup Python Virtual Environment](#step-2-setup-python-virtual-environment)
+   - [Step 3: Ingest & Sync Documents](#step-3-ingest--sync-documents)
+   - [Step 4: Launch Backend API Server](#step-4-launch-backend-api-server)
+   - [Step 5: Launch Next.js Frontend UI](#step-5-launch-next-js-frontend-ui)
+8. [API Endpoints Reference](#api-endpoints-reference)
+9. [Advanced UI/UX Enhancements](#advanced-uiux-enhancements)
+   - [ChatGPT-Style Markdown Rendering](#chatgpt-style-markdown-rendering)
+   - [Interactive Code Blocks with Copy Feature](#interactive-code-blocks-with-copy-feature)
+   - [Collapsible Grounding Citations](#collapsible-grounding-citations)
+   - [Export Systems (Word & PDF)](#export-systems-word--pdf)
+   - [Responsive Mobile UI Overlay Drawer](#responsive-mobile-ui-overlay-drawer)
+10. [RAG Pipeline Performance Optimizations](#rag-pipeline-performance-optimizations)
+    - [Smart Greetings Detection](#smart-greetings-detection)
+    - [Context Length Capping](#context-length-capping)
+    - [Robust Request Timeouts](#robust-request-timeouts)
+11. [Evaluation & Synthetic Data Tools](#evaluation--synthetic-data-tools)
+12. [Author & License](#author--license)
+
+---
+
+## Overview & Problem Statement
+
+In modern business environments, critical documentation is scattered across multiple file systems, formats, and channels, including HR policies, deployment guidelines (SOPs), software wikis, and CSV sheets. Employees lose productive hours searching through folders for relevant answers.
+
+This project delivers a **100% offline, privacy-focused RAG system** that resolves this issue. By reading raw documents, slicing them into overlapping semantic chunks, building local vector databases using sentence embeddings, and querying a local LLM, it retrieves the exact source document, highlights match scores, and compiles comprehensive answers. Because no data leaves the local computer, this system is ideal for handling sensitive internal files.
 
 ---
 
 ## Key Features
 
-- **Document Ingestion Pipeline:** Automatically parses, chunks, and indexes multiple document formats:
-  - **PDF** (via PyMuPDF)
-  - **DOCX** (via docx2txt)
-  - **Markdown & TXT** (via native parsers)
-  - **CSV** (via Pandas)
-- **Local Semantic Search:** Powered by ChromaDB and `BAAI/bge-small-en-v1.5` embeddings to perform fast vector similarity matching.
-- **Optimized local LLM RAG Pipeline:** Synthesizes grounded answers using local Ollama models (defaulting to the highly efficient `qwen2.5:1.5b` for smooth performance on standard hardware).
-- **Smart Greeting Filter:** Greeting phrases (e.g., *"hello"*, *"hey good morning"*, *"yo"*) bypass vector search completely. This guarantees sub-second response times for casual queries and prevents irrelevant citation panels from showing up.
-- **ChatGPT-Style Rich UI:** A premium dark-themed web interface featuring:
-  - **Structured Markdown Rendering:** Bullet lists, numbered lists, bold text, and code formatting.
-  - **Interactive Code Blocks:** Complete with language indicators (e.g., `BASH`, `PYTHON`) and a **"Copy Code"** clipboard utility.
-  - **Custom Scrollbars:** Thin, rounded scrollbars styled to blend seamlessly with the dark theme.
-- **Mobile Responsive Drawer:** Features a responsive slide-in sidebar menu drawer for mobile and tablet viewports, overlay backdrops, and close-on-selection behaviors.
-- **Grounded Citation Panels:** Clickable panels revealing source filenames, chunk IDs, and similarity score percentages, which automatically hide when the assistant returns a fallback "I don't have enough information" answer.
-- **Double-Format Export System:** Streamlines downloads of grounded answers and search metadata as formatted **Microsoft Word (.docx)** files or print-ready **PDF (.pdf)** files (generated using ReportLab).
+- **Multi-Format Document Ingestion:** Built-in parsers for PDFs (`PyMuPDF`), Word Documents (`docx2txt`), Markdown (`.md`/`.txt`), and spreadsheets (`pandas`).
+- **Offline Vector Embeddings:** Computes dense vectors locally using Hugging Face's `BAAI/bge-small-en-v1.5` sentence transformer model.
+- **Local Vector Database:** Uses `ChromaDB` to index, store, and query document embeddings with Cosine Similarity ranking.
+- **Lightweight Local LLM:** Configured for `qwen2.5:1.5b` via Ollama to ensure lightning-fast text generation even on standard, low-spec laptops (under 16GB RAM, no dedicated GPU) without system freezes.
+- **ChatGPT-Like Rich Text UI:** Custom UI parsing for Markdown headers, bold styles, bullets, numbered lists, and code blocks.
+- **Interactive Code Blocks:** Displays terminal and programming codes inside stylized containers equipped with a one-click **"Copy code"** feature.
+- **Smart Greetings Filter:** Automatically bypasses vector database queries for simple greetings (like *"hello"*, *"hey good morning"*, *"yo"*) to respond in under 1 second without showing redundant sources or export buttons.
+- **Mobile Responsive Layout:** A dynamic layout with a sidebar drawer that slides in from the left on mobile devices, complete with a backdrop overlay and close triggers.
+- **Document Export System:** Instant download of query answers and citations as styled Word (.docx) documents or beautifully formatted PDFs (.pdf) generated via `ReportLab`.
+- **System Evaluation Tool:** An automated script to generate synthetic QA pairs and score the pipeline on Recall, Latency, and Citation coverage.
 
 ---
 
 ## System Architecture
 
+The project consists of three main components: a core RAG processor, a FastAPI backend router, and a Next.js frontend UI.
+
+### High-Level Design (HLD)
+
 ```text
-    ┌────────────────────────────────────────────────────────┐
-    │                       Next.js UI                       │
-    └───────────────────────────┬────────────────────────────┘
-                                │ HTTP API
-    ┌───────────────────────────▼────────────────────────────┐
-    │                      FastAPI Server                    │
-    └───────────────────────────┬────────────────────────────┘
-                                │
-        ┌───────────────────────┼───────────────────────┐
-        │                       │                       │
-┌───────▼───────┐       ┌───────▼───────┐       ┌───────▼───────┐
-│  ChromaDB DB  │       │  Ollama LLM   │       │ Document Prep │
-│  (Vector store)       │  (Local Inference)    │ (Word / PDF)  │
-└───────────────┘       └───────────────┘       └───────────────┘
+┌────────────────┐      Sends Uploads & Queries      ┌─────────────────┐
+│                │ ────────────────────────────────> │                 │
+│    Next.js     │                                   │     FastAPI     │
+│  Frontend UI   │ <──────────────────────────────── │   Backend API   │
+│                │      Streams JSON & Files         │                 │
+└────────────────┘                                   └─────────────────┘
+                                                              │
+                                                     Processes RAG Pipeline
+                                                              │
+                                                              ▼
+                                                     ┌─────────────────┐
+                                                     │    Core RAG     │
+                                                     │    Processor    │
+                                                     └─────────────────┘
+                                                      /        |        \
+                                                     /         |         \
+                                                    ▼          ▼          ▼
+                                                ┌──────┐   ┌─────────┐   ┌─────────┐
+                                                │Raw   │   │ChromaDB │   │Ollama   │
+                                                │Files │   │Vector DB│   │Local LLM│
+                                                └──────┘   └─────────┘   └─────────┘
+```
+
+### Low-Level Design (LLD)
+
+1. **Ingestion Layer (`core/ingest.py`):**
+   - Scans `data/raw/` subdirectories (`pdf`, `docx`, `markdown`, `csv`).
+   - Converts each document to plain text using format-specific libraries.
+   - Cleans whitespaces and structures the text.
+
+2. **Chunking Layer (`core/chunker.py`):**
+   - Receives raw text streams.
+   - Splits text into chunks of `500` characters with a `50` character overlap to maintain context boundaries.
+   - Generates unique, structured chunk IDs (e.g., `markdown_git_and_github_chunk_004`).
+
+3. **Embedding & DB Layer (`core/embedder.py` & `core/retriever.py`):**
+   - Loads the `BAAI/bge-small-en-v1.5` transformer model to create 384-dimensional vector embeddings.
+   - Initializes a persistent client for ChromaDB at `data/vectorstore/`.
+   - Embeds and indexes chunks into a vector collection named `knowledge_base`.
+
+4. **Generation & RAG Layer (`core/rag.py`):**
+   - Matches incoming queries against ChromaDB to extract the top 5 most similar chunks.
+   - Trims chunk sizes and caps total prompt context to `1500` characters to prevent LLM memory overflows on low-end hardware.
+   - Feeds the context and rules into the local Ollama LLM to synthesize a grounded answer.
+
+5. **Exporters (`core/exporter.py`):**
+   - Formats session metadata, user questions, answers, and sources into structured `.docx` templates or styled `.pdf` layouts.
+
+---
+
+## Technology Stack
+
+| Layer | Technology | Purpose |
+| :--- | :--- | :--- |
+| **LLM Interface** | Ollama | Runs local model APIs on port 11434 |
+| **Local Model** | Qwen 2.5 (1.5B / 7B) | Local text generation and reasoning |
+| **Embeddings** | BAAI/bge-small-en-v1.5 | Generates local sentence vector embeddings |
+| **Vector DB** | ChromaDB | Persistent local database for embeddings |
+| **Backend** | FastAPI | Hosts REST endpoints and handles requests |
+| **Frontend** | Next.js 16 (React 19) | Modern, responsive dark-themed dashboard |
+| **PDF Parser** | PyMuPDF (fitz) | Extracts high-quality text from PDF files |
+| **Word Parser** | docx2txt | Parses docx document archives into plain text |
+| **CSV Parser** | pandas | Reads spreadsheets and tabulates records |
+| **Word Exporter**| python-docx | Generates structured Office Word files |
+| **PDF Exporter** | ReportLab | Compiles formatted PDF files with tables |
+| **Styles** | Tailwind CSS v4 | Provides visual layouts and dark theme |
+
+---
+
+## Directory Structure
+
+```text
+ai-knowledge-assistant/
+│
+├── api/
+│   ├── main.py            # FastAPI main router, routes query requests, uploads, & exports
+│   ├── models.py          # Pydantic schemas for request/response serialization
+│   └── middleware.py      # CORS and API request processing middlewares
+│
+├── core/
+│   ├── parser_registry.py # Maps document extensions to target parser classes
+│   ├── ingest.py          # Standardizes text ingestion from raw files
+│   ├── chunker.py         # Splits documents into semantic chunks with overlaps
+│   ├── embedder.py        # Generates sentence embeddings and stores them in ChromaDB
+│   ├── retriever.py       # Queries ChromaDB for top similarity matches
+│   ├── config.py          # Central environment and file directory settings
+│   ├── exporter.py        # Document generator (Word & PDF) using ReportLab
+│   └── rag.py             # Main RAG processor (detects greetings, coordinates query steps)
+│
+├── ui/                    # Next.js Frontend Application
+│   ├── app/
+│   │   ├── layout.js      # Global layout setup
+│   │   ├── page.jsx       # Main landing page and state manager
+│   │   └── globals.css    # Tailored scrollbar styles and Tailwind directives
+│   ├── components/
+│   │   ├── Sidebar.jsx    # Sidebar drawer, handles chat logs and document uploads
+│   │   ├── ChatInput.jsx  # Rich textarea with auto-height and submit triggers
+│   │   ├── ChatMessage.jsx# Individual bubble layout, shows user and AI messages
+│   │   ├── CitationPanel.jsx# Collapsible panel displaying matched source files
+│   │   ├── ExportButtons.jsx# Downloads Word/PDF files for query responses
+│   │   └── MarkdownRenderer.jsx # ChatGPT-style markdown parser with copy buttons
+│   ├── lib/
+│   │   └── api.js         # API wrapper using axios
+│   └── package.json       # Next.js packages configuration
+│
+├── tools/
+│   ├── synth_data.py      # Generates mock question-answer datasets from text sources
+│   └── eval.py            # Automation suite to score latency, recall, and accuracy
+│
+├── data/
+│   ├── raw/               # Root raw document directories (pdf, docx, csv, markdown)
+│   └── processed/         # Cached chunks.json files
+│
+├── logs/                  # Queries log file (queries.jsonl) and evaluation outputs
+├── Makefile               # Task automation targets
+├── requirements.txt       # Python environment packages
+└── README.md              # Documentation
 ```
 
 ---
 
-## Technical Stack
+## Environment Variables Configuration
 
-| Layer | Technology / Package | Description |
-|---|---|---|
-| **Frontend** | Next.js 16 (React 19), Tailwind CSS v4, Lucide Icons | Premium, dark-mode, mobile-responsive user interface |
-| **Backend** | FastAPI, Uvicorn, Pydantic | Fast, asynchronous web server and API models |
-| **Database** | ChromaDB | Lightweight, serverless vector database |
-| **Embeddings** | `BAAI/bge-small-en-v1.5` (via SentenceTransformers) | Local state-of-the-art semantic embedding model |
-| **Inference LLM** | Ollama (`qwen2.5:1.5b`) | Fast local LLM executing in under 1.5 GB memory |
-| **Document Parsers** | PyMuPDF, docx2txt, Pandas | Ingestion parsers for PDF, Word, Markdown, and CSV files |
-| **Export Engines** | python-docx, ReportLab | Memory-streamed Word and PDF report generators |
+Create a `.env` file in the root directory to define local server parameters:
 
----
+```env
+# Ollama local connection settings
+OLLAMA_URL=http://localhost:11434
 
-## Installation & Setup
+# LLM model specification (qwen2.5:1.5b is highly recommended for standard PCs)
+OLLAMA_MODEL=qwen2.5:1.5b
 
-### 1. Prerequisites
-- **Python 3.10+** (Python 3.14 recommended)
-- **Node.js 18+** & npm
-- **Ollama** installed on your host system
-
----
-
-### 2. Clone the Repository
-```bash
-git clone <repository-url>
-cd ai-knowledge-assistant
+# Number of relevant chunks to feed into the prompt context
+TOP_K=5
 ```
 
 ---
 
-### 3. Setup Backend Environment
+## Installation & Local Setup
 
-1. **Create and Activate a Virtual Environment:**
-   ```powershell
-   # Windows (PowerShell)
-   python -m venv .venv
-   .venv\Scripts\activate
+Follow these steps to set up the application on your computer:
 
-   # Linux/macOS
-   python -m venv .venv
-   source .venv/bin/activate
+### Prerequisites
+- Python 3.10+ (Python 3.14 was verified on Windows)
+- Node.js 18+ & npm
+- Git
+
+### Step 1: Install Ollama & Pull Local LLM
+1. Download and install **Ollama** from the official website: [ollama.com](https://ollama.com).
+2. Start the Ollama application (confirm it is running by checking the tray icon).
+3. Open your terminal and run the following command to download the lightweight model:
+   ```bash
+   ollama pull qwen2.5:1.5b
    ```
 
-2. **Install Dependencies:**
+### Step 2: Setup Python Virtual Environment
+1. Open a terminal in the project root:
+   ```bash
+   python -m venv .venv
+   ```
+2. Activate the virtual environment:
+   - **Windows (PowerShell):**
+     ```powershell
+     .venv\Scripts\activate
+     ```
+   - **Linux/macOS:**
+     ```bash
+     source .venv/bin/activate
+     ```
+3. Install dependencies:
    ```bash
    pip install -r requirements.txt
    ```
 
-3. **Configure Environment Variables:**
-   Create a `.env` file in the root directory:
-   ```env
-   OLLAMA_URL=http://localhost:11434
-   OLLAMA_MODEL=qwen2.5:1.5b
-   TOP_K=5
+### Step 3: Ingest & Sync Documents
+1. Ensure the directories inside `data/raw/` contain document files. (To test immediately, some mock documentation like `git_and_github.md` is provided under `data/raw/markdown/`).
+2. Run the ingestion process to parse and cache text chunks:
+   ```bash
+   python -m core.ingest
+   ```
+3. Generate the vector store index:
+   ```bash
+   python -m core.embedder
    ```
 
----
-
-### 4. Setup Local LLM (Ollama)
-Ensure the Ollama application is running on your computer. Download the recommended model by running:
+### Step 4: Launch Backend API Server
+Start the FastAPI server on port 8000:
 ```bash
-# Windows (PowerShell)
-& "$env:LOCALAPPDATA\Programs\Ollama\ollama.exe" pull qwen2.5:1.5b
-
-# Linux/macOS
-ollama pull qwen2.5:1.5b
-```
-
----
-
-### 5. Setup Frontend Environment
-Go to the `ui` directory and install the Node packages:
-```bash
-cd ui
-npm install
-cd ..
-```
-
----
-
-## Running the Application
-
-### Step 1: Start the Backend API
-Activate the virtual environment and run the Uvicorn server:
-```bash
-# Inside root folder with active .venv
 uvicorn api.main:app --reload
 ```
-- **Backend Port:** [http://127.0.0.1:8000](http://127.0.0.1:8000)
-- **Swagger Documentation:** [http://127.0.0.1:8000/docs](http://127.0.0.1:8000/docs)
+- API Docs (Swagger): [http://localhost:8000/docs](http://localhost:8000/docs)
 
-### Step 2: Start the Next.js Frontend
-Open a separate terminal window, navigate to the `ui` folder, and launch the dev server:
-```bash
-cd ui
-npm run dev
-```
-- **Frontend Port:** [http://localhost:3000](http://localhost:3000)
-
-### Step 3: Ingest and Index Documents
-1. Open your browser and navigate to [http://localhost:3000](http://localhost:3000).
-2. The `data/raw/` directory already contains a sample `git_and_github.md` document.
-3. Click the **"Sync Documents"** button on the bottom left of the sidebar.
-4. The backend will parse the raw files, split them into chunks, generate embeddings, and load them into ChromaDB.
-5. Ask your first query! For example: *"What are the three stages of Git?"* or *"Why is Git important?"*.
+### Step 5: Launch Next.js Frontend UI
+1. Open a separate terminal window and navigate to the `ui/` directory:
+   ```bash
+   cd ui
+   ```
+2. Install npm packages:
+   ```bash
+   npm install
+   ```
+3. Start the Next.js development server:
+   ```bash
+   npm run dev
+   ```
+4. Open your browser and navigate to: [http://localhost:3000](http://localhost:3000).
 
 ---
 
-## API Endpoints
+## API Endpoints Reference
 
-### 1. Ask Query
-- **URL:** `POST /ask`
-- **Payload:**
+### 1. Submit Question (RAG Query)
+- **Endpoint:** `POST /ask`
+- **Request Body:**
   ```json
   {
     "question": "What is detached HEAD state?"
   }
   ```
-- **Response:**
+- **Response Shape:**
   ```json
   {
-    "answer": "A detached HEAD state occurs when your HEAD points directly to a specific commit rather than a branch...",
+    "answer": "A detached HEAD state occurs when your repository is pointed at a specific commit instead of a branch...",
     "citations": [
       {
         "source": "git_and_github.md",
         "chunk_id": "markdown_git_and_github_chunk_011",
-        "score": 0.875
+        "score": 0.8754
       }
     ],
-    "latency_ms": 1150,
-    "query_id": "q_20260710_123512"
+    "latency_ms": 1420,
+    "query_id": "q_20260710_134522"
   }
   ```
 
-### 2. Re-index Documents
-- **URL:** `POST /reindex`
+### 2. Sync / Reindex Database
+- **Endpoint:** `POST /reindex`
+- **Description:** Scans the raw folders, runs text parsers, rebuilds document chunks, generates new embeddings, and updates ChromaDB.
 - **Response:**
   ```json
   {
@@ -192,32 +313,105 @@ npm run dev
   }
   ```
 
-### 3. File Upload
-- **URL:** `POST /upload`
-- **Request:** Multi-part Form Data containing the document `file` (supports `.pdf`, `.docx`, `.md`, `.txt`, `.csv`).
+### 3. Upload File
+- **Endpoint:** `POST /upload`
+- **Request:** Form-Data containing `file`
+- **Description:** Saves files under corresponding subfolders depending on extensions. Supports `.pdf` -> `/pdf`, `.docx` -> `/docx`, `.md`/`.txt` -> `/markdown`, and `.csv` -> `/csv`.
 
-### 4. Export Word Document
-- **URL:** `GET /export/word?query_id=<query_id>`
-- **Response:** Streams a formatted Word report containing query metadata, the question, the LLM's answer, and a citation summary table.
+### 4. Export to Word
+- **Endpoint:** `GET /export/word?query_id=<query_id>`
+- **Response:** Streams a formatted `.docx` file containing report metadata, question, answer, and a citation summary table.
 
-### 5. Export PDF Document
-- **URL:** `GET /export/pdf?query_id=<query_id>`
-- **Response:** Streams a print-ready, styled PDF report (formatted table columns, custom page geometry, zebra-stripes) generated via ReportLab.
-
----
-
-## Verification & Makefile
-
-You can run these developer commands directly from the root using `make` (if installed on your OS):
-- `make install` - Installs Python requirements and npm packages.
-- `make run-api` - Starts the FastAPI uvicorn backend.
-- `make run-ui` - Launches the Next.js development server.
-- `make reindex` - Runs the ingestion pipeline to rebuild database index.
-- `make eval` - Executes the evaluation test suite (`tools/eval.py`) to generate a recall/latency report.
-- `make clean` - Clears database index, logs, and temporary caches.
+### 5. Export to PDF
+- **Endpoint:** `GET /export/pdf?query_id=<query_id>`
+- **Response:** Streams an optimized, styled `.pdf` file compiled using `ReportLab`.
 
 ---
 
-## License
+## Advanced UI/UX Enhancements
 
-This project is licensed under the MIT License.
+### ChatGPT-Style Markdown Rendering
+To keep responses legible, the client application features a robust Markdown parser. Instead of rendering raw text, it structures headers, formats list markers into HTML bullets, and converts inline backticks into stylized blocks.
+
+### Interactive Code Blocks with Copy Feature
+When the LLM outputs command-line scripts or program scripts, they are captured in dedicated dark panels. The header bar of each code block displays the programming language and includes an interactive **"Copy code"** button that changes to a green **"Copied!"** checkmark on success.
+
+```text
+┌────────────────────────────────────────────────────────┐
+│ BASH                                         📋 Copy   │
+├────────────────────────────────────────────────────────┤
+│ git checkout -b feature/mobile-ui                      │
+└────────────────────────────────────────────────────────┘
+```
+
+### Collapsible Grounding Citations
+To keep the chat clean, citations are presented in a collapsible **"Sources cited"** accordion under each response. Expanding it reveals:
+- The exact source document name.
+- Similarity matching percentage (e.g., `87% match`).
+- A visual, colored similarity progress bar (green for high match, orange for moderate).
+- The matching chunk ID.
+
+### Export Systems (Word & PDF)
+Every valid assistant response includes buttons to export the answer segment. You can download either a styled Word document or a formatted PDF generated dynamically with metadata, user query, RAG answer, and citations tables.
+
+### Responsive Mobile UI Overlay Drawer
+The layout scales perfectly down to mobile screens.
+- **Mobile Viewport:** The left-hand sidebar is hidden, and a **Menu (☰)** button appears in the top header.
+- **Drawer Mechanism:** Clicking the menu button slides the sidebar out from the left. A semi-transparent backdrop overlay covers the rest of the workspace.
+- **Dismiss Actions:** Clicking the backdrop, selecting a chat log, clicking "New Conversation", or clicking the close **"X"** button will slide the sidebar out of view.
+
+---
+
+## RAG Pipeline Performance Optimizations
+
+### Smart Greetings Detection
+Standard RAG architectures execute vector database searches for every user input. For casual inputs (e.g., *"hi"*, *"good morning buddy"*, *"yo"*), this results in unnecessary search latency (often 10+ seconds on CPU hardware) and displays irrelevant sources.
+
+Our pipeline resolves this by pre-processing user questions:
+```python
+def is_greeting(text: str) -> bool:
+    cleaned = text.strip().lower().replace(",", " ").replace(".", " ").replace("!", " ").replace("?", " ")
+    words = cleaned.split()
+    if not words:
+        return False
+    greeting_words = {
+        "hi", "hello", "hey", "hola", "greetings", "morning", "afternoon", "evening",
+        "good", "howdy", "hii", "heelo", "there", "sup", "whats", "what's", "up", "yo",
+        "buddy", "friend", "dude", "everyone", "all", "dear", "how", "are", "you", "doing"
+    }
+    return all(w in greeting_words for w in words)
+```
+If a greeting is detected, **it bypasses vector database queries entirely**, reducing latency to under a second, clearing the citations list, and rendering a casual, conversational response.
+
+### Context Length Capping
+To ensure the local LLM doesn't crawl or freeze under hardware limitations, individual retrieved text chunks are trimmed to `300` characters, and the total context block fed into the prompt is capped at `1500` characters. This ensures fast response times (10-15 seconds) even on basic systems.
+
+### Robust Request Timeouts
+First-time LLM requests require Ollama to load the model into memory. On CPU systems, this cold start can take up to 40 seconds. We increased the HTTP post request timeout in `core/rag.py` to `120.0` seconds to fully accommodate this cold-start delay without failing.
+
+---
+
+## Evaluation & Synthetic Data Tools
+
+The project includes built-in tools to validate system accuracy and evaluate performance:
+
+1. **Synthetic Data Generation (`tools/synth_data.py`):**
+   Reads raw documents and generates mock questions and ground-truth answers to build a test suite.
+2. **System Evaluation Suite (`tools/eval.py`):**
+   Queries the RAG pipeline with test queries and compiles metrics into a structured report `logs/eval_report.json`:
+   - **Retrieval Recall:** Measures how often the ground-truth document was present in the top-K retrieved chunks.
+   - **Latency:** Records execution speeds.
+   - **Citation Hit Rate:** Measures the accuracy of source files listed.
+
+Run evaluation by executing:
+```bash
+python tools/eval.py
+```
+
+---
+
+## Author & License
+
+- **Author:** Niraj
+- **Project Scope:** AI Knowledge Assistant – Internship Onboarding Project
+- **License:** [MIT License](LICENSE)
