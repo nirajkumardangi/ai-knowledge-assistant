@@ -21,6 +21,13 @@
   }
 }
 
+html, body {
+  overflow: hidden;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -52,10 +59,35 @@ body {
   background: transparent;
 }
 
-/* Firefox */
+/* Explicit overrides for code blocks (pre) and other scrollable text components */
+pre::-webkit-scrollbar {
+  height: 5px;
+  width: 5px;
+}
+
+pre::-webkit-scrollbar-track {
+  background: #020617; /* Dark background matching slate-950 */
+  border-radius: 999px;
+}
+
+pre::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.35);
+  border-radius: 999px;
+}
+
+pre::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.6);
+}
+
+/* Firefox support */
 * {
   scrollbar-width: thin;
   scrollbar-color: rgba(100, 116, 139, 0.3) transparent;
+}
+
+pre, code, textarea {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) #020617;
 }
 
 /* Smooth fade-in animation */
