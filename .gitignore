@@ -1,6 +1,9 @@
 .env
 .env.*
 !.env.example
+
+# files related to project planning and documentation
+branching.md
 project_plan.md
 
 # Vector Database storage directories (Local instances)
