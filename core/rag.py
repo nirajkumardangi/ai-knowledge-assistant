@@ -12,6 +12,17 @@ from core.config import OLLAMA_URL, OLLAMA_MODEL, TOP_K
 from core.retriever import search
 
 
+def is_greeting(text: str) -> bool:
+    cleaned = text.strip().lower().rstrip("?.,! ")
+    greetings = {
+        "hi", "hello", "hey", "hola", "greetings", 
+        "good morning", "good afternoon", "good evening", 
+        "howdy", "hii", "heelo", "hey there", "hello there",
+        "sup", "whats up", "what's up", "yo"
+    }
+    return cleaned in greetings
+
+
 def ask_question(question: str) -> dict:
     # Run the RAG pipeline to answer user questions using retrieved context and local LLM.
     start_time = time.time()
@@ -19,12 +30,14 @@ def ask_question(question: str) -> dict:
     # Generate unique query ID
     query_id = datetime.utcnow().strftime("q_%Y%m%d_%H%M%S")
     
-    # 1. Retrieve relevant chunks
-    try:
-        chunks = search(question, top_k=TOP_K)
-    except Exception as e:
-        print(f"[RAG ERROR] Vector store query failed: {e}")
-        chunks = []
+    # 1. Retrieve relevant chunks (skip for simple greetings)
+    chunks = []
+    if not is_greeting(question):
+        try:
+            chunks = search(question, top_k=TOP_K)
+        except Exception as e:
+            print(f"[RAG ERROR] Vector store query failed: {e}")
+            chunks = []
 
     # 2. Build prompt from retrieved chunks
     context_blocks = [f"--- Source: {c.get('source', 'unknown')} ---\n{c.get('text', '')[:300]}" for c in chunks]
@@ -36,11 +49,12 @@ def ask_question(question: str) -> dict:
     prompt = (
         "SYSTEM:\n"
         "You are a helpful internal knowledge assistant for a technology company.\n"
-        "Your job is to answer questions based ONLY on the context provided below.\n"
-        "Do not use any outside knowledge.\n"
-        "If the answer cannot be found in the context, respond with:\n"
+        "Rules:\n"
+        "1. For greetings (hi, hello, hey, etc.) or casual conversation, respond naturally and friendly.\n"
+        "2. For knowledge questions, answer based ONLY on the context provided below.\n"
+        "3. If the answer cannot be found in the context, say: "
         "\"I don't have enough information in the knowledge base to answer that.\"\n"
-        "Always be concise and professional.\n\n"
+        "4. Always be concise and professional.\n\n"
         "CONTEXT:\n"
         f"{context_text}\n\n"
         "QUESTION:\n"
