@@ -16,7 +16,7 @@ from core.config import (
     OLLAMA_URL,
     TOP_K,
 )
-from core.retriever import search
+from core.retriever import get_source_sample, keyword_search, search
 
 
 SYSTEM_INSTRUCTIONS = (
@@ -26,8 +26,24 @@ SYSTEM_INSTRUCTIONS = (
     "2. For knowledge questions, answer based ONLY on the context provided below.\n"
     "3. If the answer cannot be found in the context, say: "
     "\"I don't have enough information in the knowledge base to answer that.\"\n"
-    "4. Always be concise and professional."
+    "4. Always be concise and professional.\n"
+    "5. Answer in the language/style requested by the user (e.g., English, Hindi, or easy Hinglish) while staying strictly grounded in the context."
 )
+
+
+def _expand_multilingual_keywords(question: str, sample_text: str) -> list[str]:
+    # Generate matching keywords in the document's script/language (e.g., Devanagari for Hindi transcripts).
+    prompt = (
+        "Extract 4 to 6 short search keywords for the question below, translated/transliterated into the "
+        "exact script and language used in the sample text (for example, Devanagari Hindi like 'कंपोनेंट', 'ओएस', 'कर्नल'). "
+        "Return ONLY a comma-separated list of keywords.\n\n"
+        f"Sample text: {sample_text}\n"
+        f"Question: {question}"
+    )
+    text, _ = _generate_with_gemini("You output only comma-separated search keywords.", prompt)
+    if not text:
+        return []
+    return [k.strip() for k in text.replace("\n", ",").split(",") if k.strip()][:6]
 
 
 def _generate_with_gemini(system_prompt: str, user_prompt: str) -> tuple[str, str]:
@@ -112,12 +128,27 @@ def ask_question(question: str, source_filter: str | None = None) -> dict:
     chunks = []
     if not is_greeting(question):
         try:
-            chunks = search(
+            vector_chunks = search(
                 question,
                 top_k=retrieval_k,
                 max_per_source=5 if (is_cloud and not source_filter) else None,
                 source_filter=source_filter,
             )
+            kw_chunks = []
+            if is_cloud and source_filter:
+                sample = get_source_sample(source_filter)
+                if sample and any(ord(ch) > 127 for ch in sample):
+                    keywords = _expand_multilingual_keywords(question, sample)
+                    if keywords:
+                        kw_chunks = keyword_search(keywords, source_filter=source_filter, limit_per_kw=2)
+
+            seen_ids = set()
+            for c in kw_chunks + vector_chunks:
+                if c["chunk_id"] not in seen_ids:
+                    seen_ids.add(c["chunk_id"])
+                    chunks.append(c)
+                if len(chunks) >= retrieval_k:
+                    break
         except Exception as e:
             print(f"[RAG ERROR] Vector store query failed: {e}")
             chunks = []

@@ -74,4 +74,48 @@ def search(
     return chunks
 
 
+def get_source_sample(source_filter: str) -> str:
+    # Return a small sample of text for a given source filename.
+    collection = get_collection()
+    res = collection.get(where={"source": source_filter}, limit=1, include=["documents"])
+    docs = res.get("documents") or []
+    return docs[0][:250] if docs else ""
+
+
+def keyword_search(keywords: list[str], source_filter: str | None = None, limit_per_kw: int = 3) -> list[dict]:
+    # Retrieve chunks matching exact substrings (helps cross-lingual / Devanagari transcripts).
+    collection = get_collection()
+    seen_ids = set()
+    matched = []
+    where = {"source": source_filter} if source_filter else None
+
+    for kw in keywords:
+        kw_clean = kw.strip()
+        if len(kw_clean) < 2:
+            continue
+        res = collection.get(
+            where=where,
+            where_document={"$contains": kw_clean},
+            limit=limit_per_kw,
+            include=["documents", "metadatas"],
+        )
+        for doc, meta, chunk_id in zip(
+            res.get("documents") or [],
+            res.get("metadatas") or [],
+            res.get("ids") or [],
+        ):
+            if chunk_id in seen_ids:
+                continue
+            seen_ids.add(chunk_id)
+            matched.append({
+                "chunk_id": chunk_id,
+                "text": doc,
+                "source": meta.get("source", "unknown") if meta else "unknown",
+                "metadata": meta or {},
+                "score": 0.85,
+            })
+
+    return matched
+
+
 
