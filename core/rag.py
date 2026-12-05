@@ -27,7 +27,7 @@ SYSTEM_INSTRUCTIONS = (
     "3. If the answer cannot be found in the context, say: "
     "\"I don't have enough information in the knowledge base to answer that.\"\n"
     "4. Always be concise and professional.\n"
-    "5. Answer in the language/style requested by the user (e.g., English, Hindi, or easy Hinglish) while staying strictly grounded in the context."
+    "5. ALWAYS write your final answer in clear, natural English ONLY, regardless of the language of the source context or the user's question."
 )
 
 
