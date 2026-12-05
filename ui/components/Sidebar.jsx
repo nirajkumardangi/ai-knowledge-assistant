@@ -2,9 +2,8 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  MessageSquare, Database, RefreshCw, AlertCircle,
-  Trash2, Upload, X, FileText, ChevronDown, ChevronUp,
-  Video, PanelLeftClose, SquarePen
+  MessageSquare, RefreshCw, AlertCircle, Trash2, Upload, X,
+  Video, PanelLeftClose, SquarePen, FolderOpen
 } from 'lucide-react';
 
 export const Sidebar = ({
@@ -40,14 +39,13 @@ export const Sidebar = ({
   sidebarWidth,
   setSidebarWidth,
 }) => {
-  const [docsOpen, setDocsOpen] = useState(false);
-  const [toolsOpen, setToolsOpen] = useState(true);
+  const [activeTab, setActiveTab] = useState('docs'); // 'docs' | 'youtube'
   const isResizingRef = useRef(false);
 
   useEffect(() => {
     const handleMouseMove = (e) => {
       if (!isResizingRef.current) return;
-      const clamped = Math.min(480, Math.max(220, e.clientX));
+      const clamped = Math.min(480, Math.max(240, e.clientX));
       setSidebarWidth(clamped);
     };
 
@@ -85,40 +83,42 @@ export const Sidebar = ({
       {mobileOpen && (
         <div
           onClick={() => setMobileOpen(false)}
-          className="md:hidden fixed inset-0 bg-black/60 backdrop-blur-xs z-40"
+          className="md:hidden fixed inset-0 bg-black/60 z-40"
         />
       )}
 
-      {/* ChatGPT-style Sidebar */}
+      {/* Google Gemini-style Sidebar (#1e1f20, borderless tonal separation) */}
       <aside
         style={{ '--sidebar-w': `${sidebarWidth}px` }}
         className={`
-          fixed inset-y-0 left-0 z-50 w-[280px] bg-[#171717] border-r border-white/10
+          fixed inset-y-0 left-0 z-50 w-[280px] bg-[#1e1f20]
           flex flex-col justify-between flex-shrink-0 transition-transform duration-200
           ${mobileOpen ? 'translate-x-0' : '-translate-x-full'}
           md:relative md:translate-x-0
-          ${desktopOpen ? 'md:w-[var(--sidebar-w)]' : 'md:w-0 md:overflow-hidden md:border-r-0'}
+          ${desktopOpen ? 'md:w-[var(--sidebar-w)]' : 'md:w-0 md:overflow-hidden'}
         `}
       >
-        {/* Top Bar: Hide Sidebar + New Chat */}
-        <div className="p-3 flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => setDesktopOpen(false)}
-            title="Hide sidebar"
-            className="hidden md:flex p-2 rounded-lg text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#2f2f2f] transition-colors"
-          >
-            <PanelLeftClose className="w-4 h-4" />
-          </button>
+        {/* Top Controls: Collapse + New Chat Pill */}
+        <div className="p-3.5 space-y-3">
+          <div className="flex items-center justify-between">
+            <button
+              type="button"
+              onClick={() => setDesktopOpen(false)}
+              title="Collapse sidebar"
+              className="hidden md:flex p-2 rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+            >
+              <PanelLeftClose className="w-5 h-5" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            title="Close sidebar"
-            className="md:hidden p-2 rounded-lg text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#2f2f2f]"
-          >
-            <X className="w-4 h-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              title="Close sidebar"
+              className="md:hidden p-2 rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c]"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
 
           <button
             type="button"
@@ -126,30 +126,30 @@ export const Sidebar = ({
               handleNewChat();
               setMobileOpen(false);
             }}
-            className="flex-1 flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium text-[#ececec] hover:bg-[#2f2f2f] transition-colors"
+            className="inline-flex items-center gap-2.5 px-4 py-2.5 rounded-full bg-[#282a2c] hover:bg-[#333537] text-[13px] font-medium text-[#e3e3e3] transition-colors"
           >
+            <SquarePen className="w-4 h-4 text-[#c4c7c5]" />
             <span>New chat</span>
-            <SquarePen className="w-4 h-4 text-[#b4b4b4]" />
           </button>
         </div>
 
-        {/* Chat History List */}
-        <div className="flex-1 overflow-y-auto px-2 space-y-0.5">
-          <div className="px-3 py-1.5 text-[11px] font-medium text-[#8e8e8e]">
-            Chats
+        {/* Recent Chats List */}
+        <div className="flex-1 overflow-y-auto px-2.5 space-y-0.5">
+          <div className="px-3 py-1.5 text-xs font-medium text-[#8e918f]">
+            Recent
           </div>
           {savedChats.length === 0 ? (
-            <div className="text-xs text-[#6e6e6e] px-3 py-3 italic">
-              No past conversations
+            <div className="text-xs text-[#8e918f] px-3 py-2">
+              No recent chats
             </div>
           ) : (
             savedChats.map((chat) => (
               <div
                 key={chat.id}
-                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors group ${
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-full text-[13px] transition-colors group ${
                   activeChatId === chat.id
-                    ? 'bg-[#2f2f2f] text-[#ececec]'
-                    : 'text-[#b4b4b4] hover:bg-[#212121] hover:text-[#ececec]'
+                    ? 'bg-[#004a77]/50 text-[#c2e7ff]'
+                    : 'text-[#c4c7c5] hover:bg-[#282a2c] hover:text-[#e3e3e3]'
                 }`}
               >
                 <button
@@ -160,14 +160,14 @@ export const Sidebar = ({
                   }}
                   className="flex-1 flex items-center gap-2.5 text-left truncate min-w-0"
                 >
-                  <MessageSquare className="w-3.5 h-3.5 text-[#8e8e8e] flex-shrink-0" />
+                  <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 opacity-75" />
                   <span className="truncate">{chat.title}</span>
                 </button>
                 <button
                   type="button"
                   aria-label="Delete conversation"
                   onClick={(e) => handleDeleteChat(chat.id, e)}
-                  className="p-0.5 text-[#8e8e8e] hover:text-rose-400 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 flex-shrink-0"
+                  className="p-1 text-[#8e918f] hover:text-rose-400 transition-opacity opacity-0 group-hover:opacity-100 focus:opacity-100 flex-shrink-0"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -176,227 +176,203 @@ export const Sidebar = ({
           )}
         </div>
 
-        {/* Bottom Panel: Knowledge Base & YouTube Tools */}
-        <div className="border-t border-white/10 bg-[#171717]">
-          <button
-            type="button"
-            onClick={() => setToolsOpen(!toolsOpen)}
-            className="w-full flex items-center justify-between px-4 py-2.5 text-[11px] font-medium text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#212121] transition-colors"
-          >
-            <span className="flex items-center gap-2">
-              <Database className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Knowledge & YouTube Tools</span>
-            </span>
-            {toolsOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
-          </button>
+        {/* Clean Bottom Sources Panel (Segmented Tabs, Zero Box-Soup) */}
+        <div className="p-3 bg-[#1e1f20]">
+          {/* Segmented Switch: Sources vs YouTube */}
+          <div className="flex items-center gap-1 p-1 rounded-full bg-[#131314] mb-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveTab('docs');
+                if (refreshDocuments) refreshDocuments();
+              }}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-[11px] font-medium transition-colors ${
+                activeTab === 'docs'
+                  ? 'bg-[#282a2c] text-[#e3e3e3]'
+                  : 'text-[#8e918f] hover:text-[#c4c7c5]'
+              }`}
+            >
+              <FolderOpen className="w-3.5 h-3.5" />
+              <span>Sources ({documents.length})</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('youtube')}
+              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 rounded-full text-[11px] font-medium transition-colors ${
+                activeTab === 'youtube'
+                  ? 'bg-[#282a2c] text-[#e3e3e3]'
+                  : 'text-[#8e918f] hover:text-[#c4c7c5]'
+              }`}
+            >
+              <Video className="w-3.5 h-3.5 text-rose-400" />
+              <span>YouTube</span>
+            </button>
+          </div>
 
-          {toolsOpen && (
-            <div className="px-3 pb-3 space-y-2.5 max-h-[48vh] overflow-y-auto">
-              {/* YouTube Video Chat */}
-              <div className="rounded-xl bg-[#212121] p-2.5 border border-white/10 space-y-2">
-                <div className="flex items-center justify-between text-[11px]">
-                  <span className="text-[#ececec] font-medium flex items-center gap-1.5">
-                    <Video className="w-3.5 h-3.5 text-rose-400" />
-                    YouTube Chat
-                  </span>
-                  {activeSource && (
-                    <button
-                      type="button"
-                      onClick={handleClearSource}
-                      className="text-[10px] text-[#b4b4b4] hover:text-white underline"
-                    >
-                      All Docs
-                    </button>
-                  )}
-                </div>
-
-                <div className="flex gap-1.5">
-                  <input
-                    type="text"
-                    value={youtubeUrl}
-                    onChange={(e) => setYoutubeUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && youtubeUrl.trim() && youtubeStatus !== 'running') {
-                        handleLoadYoutube();
-                      }
-                    }}
-                    placeholder="Paste YouTube URL..."
-                    disabled={youtubeStatus === 'running'}
-                    className="flex-1 min-w-0 px-2.5 py-1.5 text-[11px] rounded-lg bg-[#171717] border border-white/10 text-[#ececec] placeholder-[#8e8e8e] outline-none focus:border-white/30"
-                  />
-                  <button
-                    type="button"
-                    onClick={handleLoadYoutube}
-                    disabled={youtubeStatus === 'running' || !youtubeUrl.trim()}
-                    className="px-2.5 py-1.5 text-[11px] font-medium rounded-lg bg-white text-[#171717] hover:bg-[#e5e5e5] disabled:opacity-40 transition-colors flex-shrink-0"
-                  >
-                    {youtubeStatus === 'running' ? '...' : 'Load'}
-                  </button>
-                </div>
-
-                {activeSource?.type === 'youtube' && (
-                  <p className="text-[10px] text-emerald-400 truncate">
-                    ✓ {activeSource.label}{activeSource.chunksAdded ? ` (${activeSource.chunksAdded} chunks)` : ''}
-                  </p>
-                )}
-                {youtubeStatus === 'error' && youtubeError && (
-                  <p className="text-[10px] text-rose-400 truncate" title={youtubeError}>
-                    {youtubeError}
-                  </p>
-                )}
+          {activeTab === 'youtube' ? (
+            <div className="space-y-2 px-1">
+              <div className="flex gap-1.5">
+                <input
+                  type="text"
+                  value={youtubeUrl}
+                  onChange={(e) => setYoutubeUrl(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && youtubeUrl.trim() && youtubeStatus !== 'running') {
+                      handleLoadYoutube();
+                    }
+                  }}
+                  placeholder="Paste YouTube link..."
+                  disabled={youtubeStatus === 'running'}
+                  className="flex-1 min-w-0 px-3 py-1.5 text-xs rounded-full bg-[#131314] text-[#e3e3e3] placeholder-[#8e918f] outline-none focus:ring-1 focus:ring-[#a8c7fa]/50"
+                />
+                <button
+                  type="button"
+                  onClick={handleLoadYoutube}
+                  disabled={youtubeStatus === 'running' || !youtubeUrl.trim()}
+                  className="px-3.5 py-1.5 text-xs font-medium rounded-full bg-[#a8c7fa] hover:bg-[#c2d8fc] text-[#062e6f] disabled:opacity-40 transition-colors flex-shrink-0"
+                >
+                  {youtubeStatus === 'running' ? '...' : 'Load'}
+                </button>
               </div>
 
-              {/* Upload & Sync Row */}
-              <div className="rounded-xl bg-[#212121] p-2.5 border border-white/10 space-y-2">
-                <input
-                  type="file"
-                  ref={fileInputRef}
-                  onChange={handleUpload}
-                  accept=".pdf,.docx,.md,.txt,.csv"
-                  className="hidden"
-                />
-
-                <div className="grid grid-cols-2 gap-1.5">
+              {activeSource && (
+                <div className="flex items-center justify-between gap-2 px-1 text-[11px]">
+                  <span className="text-emerald-400 truncate" title={activeSource.label}>
+                    Active: {activeSource.label}
+                  </span>
                   <button
                     type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    disabled={uploadStatus === 'running'}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-medium rounded-lg bg-[#2f2f2f] hover:bg-[#3a3a3a] border border-white/10 disabled:opacity-50 text-[#ececec]"
+                    onClick={handleClearSource}
+                    className="text-[#a8c7fa] hover:underline flex-shrink-0"
                   >
-                    {uploadStatus === 'running' ? (
-                      <RefreshCw className="w-3 h-3 animate-spin" />
-                    ) : (
-                      <Upload className="w-3 h-3" />
-                    )}
-                    <span>{uploadStatus === 'running' ? 'Uploading' : 'Upload'}</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={handleReindex}
-                    disabled={indexStatus === 'running'}
-                    className="flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-medium rounded-lg bg-[#2f2f2f] hover:bg-[#3a3a3a] border border-white/10 disabled:opacity-50 text-[#ececec]"
-                  >
-                    <RefreshCw className={`w-3 h-3 ${indexStatus === 'running' ? 'animate-spin' : ''}`} />
-                    <span>{indexStatus === 'running' ? 'Syncing' : 'Sync'}</span>
+                    All
                   </button>
                 </div>
+              )}
 
-                {uploadStatus === 'success' && (
-                  <p className="text-[10px] text-emerald-400 truncate">
-                    ✓ Uploaded {uploadedFile} — click Sync
-                  </p>
-                )}
-                {uploadStatus === 'error' && (
-                  <p className="text-[10px] text-rose-400 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" /> Upload failed
-                  </p>
-                )}
-                {indexStatus === 'success' && (
-                  <p className="text-[10px] text-emerald-400">
-                    ✓ Indexed ({indexCount} chunks)
-                  </p>
-                )}
-                {indexStatus === 'error' && (
-                  <p className="text-[10px] text-rose-400 flex items-center gap-1">
-                    <AlertCircle className="w-3 h-3" /> Sync failed
-                  </p>
-                )}
+              {youtubeStatus === 'error' && youtubeError && (
+                <p className="text-[11px] text-rose-400 px-1 truncate" title={youtubeError}>
+                  {youtubeError}
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-2">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleUpload}
+                accept=".pdf,.docx,.md,.txt,.csv"
+                className="hidden"
+              />
 
-                {/* Uploaded Documents Collapsible */}
-                <div className="pt-1.5 border-t border-white/10">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const next = !docsOpen;
-                      setDocsOpen(next);
-                      if (next && refreshDocuments) refreshDocuments();
-                    }}
-                    className="w-full flex items-center justify-between text-[11px] text-[#b4b4b4] hover:text-[#ececec]"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <FileText className="w-3 h-3" />
-                      <span>Documents ({documents.length})</span>
-                    </span>
-                    {docsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-                  </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={uploadStatus === 'running'}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-full bg-[#282a2c] hover:bg-[#333537] disabled:opacity-50 text-[#e3e3e3] transition-colors"
+                >
+                  <Upload className="w-3.5 h-3.5 text-[#a8c7fa]" />
+                  <span>{uploadStatus === 'running' ? 'Uploading...' : 'Upload'}</span>
+                </button>
 
-                  {docsOpen && (
-                    <div className="mt-2 max-h-32 overflow-y-auto space-y-1 pr-1">
-                      {documentsLoading && documents.length === 0 ? (
-                        <p className="text-[10px] text-[#8e8e8e] italic">Loading...</p>
-                      ) : documents.length === 0 ? (
-                        <p className="text-[10px] text-[#8e8e8e] italic">No documents uploaded.</p>
-                      ) : (
-                        documents.map((doc) => {
-                          const isActive = activeSource?.source === doc.name;
-                          return (
-                            <div
-                              key={`${doc.type}/${doc.name}`}
-                              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded border text-[10px] ${
-                                isActive
-                                  ? 'bg-[#2f2f2f] border-blue-500/40'
-                                  : 'bg-[#171717] border-white/5'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  if (handleSelectDocument) {
-                                    handleSelectDocument(doc);
-                                    setMobileOpen(false);
-                                  }
-                                }}
-                                title={`Click to chat only with ${doc.display_name || doc.name}`}
-                                className="min-w-0 flex-1 text-left"
-                              >
-                                <p className="text-[#ececec] truncate" title={doc.display_name || doc.name}>
-                                  {doc.display_name || doc.name}
-                                </p>
-                                <p className="text-[#8e8e8e] uppercase text-[9px]">
-                                  {doc.type} · {formatFileSize(doc.size_bytes)}
-                                </p>
-                              </button>
-                              <span
-                                className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
-                                  doc.indexed
-                                    ? 'bg-emerald-500/15 text-emerald-400'
-                                    : 'bg-amber-500/15 text-amber-400'
-                                }`}
-                              >
-                                {doc.indexed ? 'Indexed' : 'Pending'}
-                              </span>
-                              {handleDeleteDocument && (
-                                <button
-                                  type="button"
-                                  aria-label={`Delete ${doc.name}`}
-                                  title="Delete document"
-                                  disabled={deletingDoc === doc.name}
-                                  onClick={() => handleDeleteDocument(doc.name)}
-                                  className="p-0.5 text-[#8e8e8e] hover:text-rose-400 disabled:opacity-40 transition-colors flex-shrink-0"
-                                >
-                                  <Trash2 className="w-3 h-3" />
-                                </button>
-                              )}
-                            </div>
-                          );
-                        })
-                      )}
-                    </div>
-                  )}
-                </div>
+                <button
+                  type="button"
+                  onClick={handleReindex}
+                  disabled={indexStatus === 'running'}
+                  className="flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 text-xs font-medium rounded-full bg-[#282a2c] hover:bg-[#333537] disabled:opacity-50 text-[#e3e3e3] transition-colors"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 text-emerald-400 ${indexStatus === 'running' ? 'animate-spin' : ''}`} />
+                  <span>{indexStatus === 'running' ? 'Syncing...' : 'Sync'}</span>
+                </button>
+              </div>
+
+              {uploadStatus === 'success' && (
+                <p className="text-[10px] text-emerald-400 px-1 truncate">
+                  Uploaded {uploadedFile} — click Sync
+                </p>
+              )}
+              {uploadStatus === 'error' && (
+                <p className="text-[10px] text-rose-400 px-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" /> Upload failed
+                </p>
+              )}
+              {indexStatus === 'success' && (
+                <p className="text-[10px] text-emerald-400 px-1">
+                  Indexed ({indexCount} chunks)
+                </p>
+              )}
+              {indexStatus === 'error' && (
+                <p className="text-[10px] text-rose-400 px-1 flex items-center gap-1">
+                  <AlertCircle className="w-3 h-3" /> Sync failed
+                </p>
+              )}
+
+              {/* Clean Flat Document Rows */}
+              <div className="max-h-36 overflow-y-auto space-y-0.5 pr-0.5">
+                {documentsLoading && documents.length === 0 ? (
+                  <p className="text-[11px] text-[#8e918f] px-2 py-1">Loading...</p>
+                ) : documents.length === 0 ? (
+                  <p className="text-[11px] text-[#8e918f] px-2 py-1">No documents yet.</p>
+                ) : (
+                  documents.map((doc) => {
+                    const isActive = activeSource?.source === doc.name;
+                    return (
+                      <div
+                        key={`${doc.type}/${doc.name}`}
+                        className={`flex items-center justify-between gap-1.5 px-2.5 py-1.5 rounded-xl text-[11px] transition-colors group ${
+                          isActive
+                            ? 'bg-[#004a77]/45 text-[#c2e7ff]'
+                            : 'hover:bg-[#282a2c] text-[#c4c7c5]'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (handleSelectDocument) {
+                              handleSelectDocument(doc);
+                              setMobileOpen(false);
+                            }
+                          }}
+                          title={`Chat only with ${doc.display_name || doc.name}`}
+                          className="min-w-0 flex-1 text-left"
+                        >
+                          <p className="truncate font-medium text-[#e3e3e3]">
+                            {doc.display_name || doc.name}
+                          </p>
+                          <p className="text-[#8e918f] uppercase text-[9px]">
+                            {doc.type} · {formatFileSize(doc.size_bytes)} · {doc.indexed ? 'Indexed' : 'Pending'}
+                          </p>
+                        </button>
+                        {handleDeleteDocument && (
+                          <button
+                            type="button"
+                            aria-label={`Delete ${doc.name}`}
+                            title="Delete document"
+                            disabled={deletingDoc === doc.name}
+                            onClick={() => handleDeleteDocument(doc.name)}
+                            className="p-1 text-[#8e918f] hover:text-rose-400 opacity-0 group-hover:opacity-100 focus:opacity-100 disabled:opacity-40 transition-opacity flex-shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
               </div>
             </div>
           )}
         </div>
 
-        {/* Desktop Resize Handle (drag to make sidebar smaller/larger, double-click to reset) */}
+        {/* Desktop Resize Handle */}
         {desktopOpen && (
           <div
             onMouseDown={startResize}
             onDoubleClick={() => setSidebarWidth(280)}
             title="Drag to resize sidebar (double-click to reset)"
-            className="hidden md:block absolute top-0 right-0 w-1.5 h-full cursor-col-resize hover:bg-white/20 active:bg-white/30 transition-colors z-50"
+            className="hidden md:block absolute top-0 right-0 w-1 h-full cursor-col-resize hover:bg-[#a8c7fa]/40 active:bg-[#a8c7fa]/60 transition-colors z-50"
           />
         )}
       </aside>
