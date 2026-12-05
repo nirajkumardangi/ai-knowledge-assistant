@@ -74,12 +74,19 @@ def search(
     return chunks
 
 
-def get_source_sample(source_filter: str) -> str:
-    # Return a small sample of text for a given source filename.
+def get_source_sample(source_filter: str | None = None) -> str:
+    # Return a small non-ASCII sample of text for a given source (or across all sources).
     collection = get_collection()
-    res = collection.get(where={"source": source_filter}, limit=1, include=["documents"])
-    docs = res.get("documents") or []
-    return docs[0][:250] if docs else ""
+    if source_filter:
+        res = collection.get(where={"source": source_filter}, limit=1, include=["documents"])
+        docs = res.get("documents") or []
+        return docs[0][:250] if docs else ""
+
+    res = collection.get(limit=50, include=["documents"])
+    for doc in res.get("documents") or []:
+        if doc and any(ord(ch) > 127 for ch in doc[:250]):
+            return doc[:250]
+    return ""
 
 
 def keyword_search(keywords: list[str], source_filter: str | None = None, limit_per_kw: int = 3) -> list[dict]:

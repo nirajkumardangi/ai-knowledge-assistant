@@ -135,7 +135,7 @@ def ask_question(question: str, source_filter: str | None = None) -> dict:
                 source_filter=source_filter,
             )
             kw_chunks = []
-            if is_cloud and source_filter:
+            if is_cloud:
                 sample = get_source_sample(source_filter)
                 if sample and any(ord(ch) > 127 for ch in sample):
                     keywords = _expand_multilingual_keywords(question, sample)
