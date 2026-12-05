@@ -29,10 +29,10 @@ export const Sidebar = ({
   setYoutubeUrl,
   youtubeStatus = 'idle',
   youtubeError = '',
-  activeYoutube = null,
+  activeSource = null,
   handleLoadYoutube,
-  handleClearYoutube,
-  handleSelectYoutubeDoc,
+  handleClearSource,
+  handleSelectDocument,
   mobileOpen,
   setMobileOpen,
   desktopOpen,
@@ -199,10 +199,10 @@ export const Sidebar = ({
                     <Video className="w-3.5 h-3.5 text-rose-400" />
                     YouTube Chat
                   </span>
-                  {activeYoutube && (
+                  {activeSource && (
                     <button
                       type="button"
-                      onClick={handleClearYoutube}
+                      onClick={handleClearSource}
                       className="text-[10px] text-[#b4b4b4] hover:text-white underline"
                     >
                       All Docs
@@ -234,9 +234,9 @@ export const Sidebar = ({
                   </button>
                 </div>
 
-                {activeYoutube && (
+                {activeSource?.type === 'youtube' && (
                   <p className="text-[10px] text-emerald-400 truncate">
-                    ✓ {activeYoutube.videoId}{activeYoutube.chunksAdded ? ` (${activeYoutube.chunksAdded} chunks)` : ''}
+                    ✓ {activeSource.label}{activeSource.chunksAdded ? ` (${activeSource.chunksAdded} chunks)` : ''}
                   </p>
                 )}
                 {youtubeStatus === 'error' && youtubeError && (
@@ -329,11 +329,15 @@ export const Sidebar = ({
                         <p className="text-[10px] text-[#8e8e8e] italic">No documents uploaded.</p>
                       ) : (
                         documents.map((doc) => {
-                          const isYoutubeDoc = /^youtube_[A-Za-z0-9_-]{11}\.txt$/.test(doc.name);
+                          const isActive = activeSource?.source === doc.name;
                           return (
                             <div
                               key={`${doc.type}/${doc.name}`}
-                              className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#171717] border border-white/5 text-[10px]"
+                              className={`flex items-center justify-between gap-1.5 px-2 py-1 rounded border text-[10px] ${
+                                isActive
+                                  ? 'bg-[#2f2f2f] border-blue-500/40'
+                                  : 'bg-[#171717] border-white/5'
+                              }`}
                             >
                               <div className="min-w-0 flex-1">
                                 <p className="text-[#ececec] truncate" title={doc.name}>
@@ -343,16 +347,21 @@ export const Sidebar = ({
                                   {doc.type} · {formatFileSize(doc.size_bytes)}
                                 </p>
                               </div>
-                              {isYoutubeDoc && handleSelectYoutubeDoc && (
+                              {handleSelectDocument && (
                                 <button
                                   type="button"
                                   onClick={() => {
-                                    handleSelectYoutubeDoc(doc.name);
+                                    handleSelectDocument(doc.name);
                                     setMobileOpen(false);
                                   }}
-                                  className="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-[9px] font-medium flex-shrink-0"
+                                  title={`Chat only with ${doc.name}`}
+                                  className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 transition-colors ${
+                                    isActive
+                                      ? 'bg-blue-500 text-white'
+                                      : 'bg-blue-500/20 hover:bg-blue-500/35 text-blue-300'
+                                  }`}
                                 >
-                                  Chat
+                                  {isActive ? 'Active' : 'Chat'}
                                 </button>
                               )}
                               <span

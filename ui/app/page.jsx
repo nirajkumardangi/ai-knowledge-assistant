@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Menu, Video, X, PanelLeftOpen, Sparkles, SquarePen
+  Menu, Video, X, PanelLeftOpen, Sparkles, SquarePen, FileText
 } from 'lucide-react';
 import { askQuestion, reindexDocuments, uploadFile, getDocuments, deleteDocument, ingestYoutubeVideo } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
@@ -30,11 +30,11 @@ export default function Home() {
   const [documentsLoading, setDocumentsLoading] = useState(false);
   const [deletingDoc, setDeletingDoc] = useState(null);
 
-  // YouTube video chat states
+  // Active single-source chat filter (YouTube video or specific document)
   const [youtubeUrl, setYoutubeUrl] = useState('');
   const [youtubeStatus, setYoutubeStatus] = useState('idle');
   const [youtubeError, setYoutubeError] = useState('');
-  const [activeYoutube, setActiveYoutube] = useState(null);
+  const [activeSource, setActiveSource] = useState(null);
 
   const fetchDocuments = async () => {
     setDocumentsLoading(true);
@@ -168,7 +168,7 @@ export default function Home() {
 
     // Call API
     try {
-      const result = await askQuestion(trimmedInput, activeYoutube?.source || null);
+      const result = await askQuestion(trimmedInput, activeSource?.source || null);
       
       const assistantMsg = {
         id: `assistant_${Date.now()}`,
@@ -248,8 +248,9 @@ export default function Home() {
     setYoutubeError('');
     try {
       const res = await ingestYoutubeVideo(url);
-      setActiveYoutube({
-        videoId: res.video_id,
+      setActiveSource({
+        type: 'youtube',
+        label: res.video_id,
         source: res.source,
         chunksAdded: res.chunks_added,
       });
@@ -267,24 +268,23 @@ export default function Home() {
     }
   };
 
-  const handleClearYoutube = () => {
-    setActiveYoutube(null);
+  const handleClearSource = () => {
+    setActiveSource(null);
     setYoutubeStatus('idle');
     setYoutubeError('');
   };
 
-  const handleSelectYoutubeDoc = (docName) => {
-    const match = docName.match(/^youtube_([A-Za-z0-9_-]{11})\.txt$/);
-    if (!match) return;
-    setActiveYoutube({
-      videoId: match[1],
+  const handleSelectDocument = (docName) => {
+    const ytMatch = docName.match(/^youtube_([A-Za-z0-9_-]{11})\.txt$/);
+    setActiveSource({
+      type: ytMatch ? 'youtube' : 'document',
+      label: ytMatch ? ytMatch[1] : docName,
       source: docName,
       chunksAdded: null,
     });
     setActiveChatId(null);
     setMessages([]);
     setInputVal('');
-    setYoutubeStatus('success');
     setYoutubeError('');
   };
 
@@ -293,8 +293,8 @@ export default function Home() {
     setDeletingDoc(filename);
     try {
       await deleteDocument(filename);
-      if (activeYoutube?.source === filename) {
-        handleClearYoutube();
+      if (activeSource?.source === filename) {
+        handleClearSource();
       }
       await fetchDocuments();
     } catch (err) {
@@ -308,13 +308,20 @@ export default function Home() {
     handleSubmit(newText, messageId);
   };
 
-  const sampleQuestions = activeYoutube
-    ? [
-        "Summarize this video in bullet points",
-        "What are the key takeaways?",
-        "List the main topics with timestamps",
-        "Explain the core concept simply"
-      ]
+  const sampleQuestions = activeSource
+    ? activeSource.type === 'youtube'
+      ? [
+          "Summarize this video in bullet points",
+          "What are the key takeaways?",
+          "List the main topics with timestamps",
+          "Explain the core concept simply"
+        ]
+      : [
+          "Summarize this document in bullet points",
+          "What are the key topics in this document?",
+          "List all important points and details",
+          "Explain the main concepts simply"
+        ]
     : [
         "What is the leave policy?",
         "How to deploy to production?",
@@ -347,10 +354,10 @@ export default function Home() {
         setYoutubeUrl={setYoutubeUrl}
         youtubeStatus={youtubeStatus}
         youtubeError={youtubeError}
-        activeYoutube={activeYoutube}
+        activeSource={activeSource}
         handleLoadYoutube={handleLoadYoutube}
-        handleClearYoutube={handleClearYoutube}
-        handleSelectYoutubeDoc={handleSelectYoutubeDoc}
+        handleClearSource={handleClearSource}
+        handleSelectDocument={handleSelectDocument}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
         desktopOpen={desktopSidebarOpen}
@@ -395,17 +402,27 @@ export default function Home() {
               </>
             )}
 
-            {activeYoutube ? (
-              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30">
-                <Video className="w-3.5 h-3.5 text-rose-400" />
-                <span className="text-xs font-medium text-rose-200">
-                  YouTube: {activeYoutube.videoId}
+            {activeSource ? (
+              <div className={`flex items-center gap-2 px-3 py-1 rounded-full border ${
+                activeSource.type === 'youtube'
+                  ? 'bg-rose-500/15 border-rose-500/30'
+                  : 'bg-blue-500/15 border-blue-500/30'
+              }`}>
+                {activeSource.type === 'youtube' ? (
+                  <Video className="w-3.5 h-3.5 text-rose-400" />
+                ) : (
+                  <FileText className="w-3.5 h-3.5 text-blue-400" />
+                )}
+                <span className={`text-xs font-medium max-w-[240px] truncate ${
+                  activeSource.type === 'youtube' ? 'text-rose-200' : 'text-blue-200'
+                }`} title={activeSource.label}>
+                  {activeSource.type === 'youtube' ? `YouTube: ${activeSource.label}` : `Doc: ${activeSource.label}`}
                 </span>
                 <button
                   type="button"
-                  onClick={handleClearYoutube}
+                  onClick={handleClearSource}
                   title="Switch back to all documents"
-                  className="text-rose-300 hover:text-white ml-0.5"
+                  className="text-[#d4d4d4] hover:text-white ml-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -429,11 +446,15 @@ export default function Home() {
                   <Sparkles className="w-5 h-5 text-[#ececec]" />
                 </div>
                 <h1 className="text-2xl font-semibold text-[#ececec] tracking-tight mt-3">
-                  {activeYoutube ? `Chat with YouTube Video (${activeYoutube.videoId})` : 'What can I help with?'}
+                  {activeSource
+                    ? activeSource.type === 'youtube'
+                      ? `Chat with YouTube Video (${activeSource.label})`
+                      : `Chat with ${activeSource.label}`
+                    : 'What can I help with?'}
                 </h1>
                 <p className="text-[#9b9b9b] text-xs max-w-md mx-auto">
-                  {activeYoutube
-                    ? 'Answers will be generated strictly from this YouTube video transcript. Click × in the header to switch back to all documents.'
+                  {activeSource
+                    ? 'Answers will be generated strictly from this selected source. Click × in the header to switch back to all documents.'
                     : 'Ask anything from your uploaded documents or paste a YouTube video link in the sidebar to chat with its transcript.'}
                 </p>
               </div>
