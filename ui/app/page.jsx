@@ -324,10 +324,10 @@ export default function Home() {
           "Explain the main concepts simply"
         ]
     : [
-        "What is the leave policy?",
-        "How to deploy to production?",
-        "What forms does Care Partners fill?",
-        "Who is on the engineering team?"
+        "Summarize the uploaded documents",
+        "What are the main topics covered?",
+        "List important key points and details",
+        "Explain the core concepts in simple words"
       ];
 
   return (
