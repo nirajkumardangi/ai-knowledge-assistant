@@ -339,31 +339,24 @@ export const Sidebar = ({
                                   : 'bg-[#171717] border-white/5'
                               }`}
                             >
-                              <div className="min-w-0 flex-1">
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (handleSelectDocument) {
+                                    handleSelectDocument(doc.name);
+                                    setMobileOpen(false);
+                                  }
+                                }}
+                                title={`Click to chat only with ${doc.name}`}
+                                className="min-w-0 flex-1 text-left"
+                              >
                                 <p className="text-[#ececec] truncate" title={doc.name}>
                                   {doc.name}
                                 </p>
                                 <p className="text-[#8e8e8e] uppercase text-[9px]">
                                   {doc.type} · {formatFileSize(doc.size_bytes)}
                                 </p>
-                              </div>
-                              {handleSelectDocument && (
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    handleSelectDocument(doc.name);
-                                    setMobileOpen(false);
-                                  }}
-                                  title={`Chat only with ${doc.name}`}
-                                  className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 transition-colors ${
-                                    isActive
-                                      ? 'bg-blue-500 text-white'
-                                      : 'bg-blue-500/20 hover:bg-blue-500/35 text-blue-300'
-                                  }`}
-                                >
-                                  {isActive ? 'Active' : 'Chat'}
-                                </button>
-                              )}
+                              </button>
                               <span
                                 className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
                                   doc.indexed
