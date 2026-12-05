@@ -126,9 +126,19 @@ def list_documents():
     if raw_dir.exists():
         for filepath in sorted(raw_dir.rglob("*"), key=lambda p: p.name.lower()):
             if filepath.is_file() and filepath.suffix.lower() in supported_suffixes:
+                display_name = None
+                if filepath.name.startswith("youtube_") and filepath.suffix == ".txt":
+                    try:
+                        with open(filepath, "r", encoding="utf-8") as f:
+                            first_line = f.readline().strip()
+                        if first_line.startswith("YouTube Title: "):
+                            display_name = first_line[len("YouTube Title: "):].strip()
+                    except Exception:
+                        pass
                 docs.append(
                     DocumentItem(
                         name=filepath.name,
+                        display_name=display_name,
                         type=filepath.parent.name,
                         size_bytes=filepath.stat().st_size,
                         indexed=filepath.name in indexed_sources,
@@ -192,7 +202,7 @@ def ingest_youtube(payload: YouTubeRequest):
         from core.ingest import load_chunks, save_chunks
         from core.embedder import build_index
 
-        video_id, source_name, new_chunks = build_youtube_chunks(payload.url)
+        video_id, title, source_name, new_chunks = build_youtube_chunks(payload.url)
         existing_chunks = load_chunks()
         seen_ids = {c["chunk_id"] for c in existing_chunks}
         merged_chunks = existing_chunks + [c for c in new_chunks if c["chunk_id"] not in seen_ids]
@@ -202,6 +212,7 @@ def ingest_youtube(payload: YouTubeRequest):
         return YouTubeResponse(
             status="success",
             video_id=video_id,
+            title=title,
             source=source_name,
             chunks_added=len(new_chunks),
             total_chunks=total_chunks,

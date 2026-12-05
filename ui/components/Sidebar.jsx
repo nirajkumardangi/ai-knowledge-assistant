@@ -343,15 +343,15 @@ export const Sidebar = ({
                                 type="button"
                                 onClick={() => {
                                   if (handleSelectDocument) {
-                                    handleSelectDocument(doc.name);
+                                    handleSelectDocument(doc);
                                     setMobileOpen(false);
                                   }
                                 }}
-                                title={`Click to chat only with ${doc.name}`}
+                                title={`Click to chat only with ${doc.display_name || doc.name}`}
                                 className="min-w-0 flex-1 text-left"
                               >
-                                <p className="text-[#ececec] truncate" title={doc.name}>
-                                  {doc.name}
+                                <p className="text-[#ececec] truncate" title={doc.display_name || doc.name}>
+                                  {doc.display_name || doc.name}
                                 </p>
                                 <p className="text-[#8e8e8e] uppercase text-[9px]">
                                   {doc.type} · {formatFileSize(doc.size_bytes)}

@@ -250,7 +250,7 @@ export default function Home() {
       const res = await ingestYoutubeVideo(url);
       setActiveSource({
         type: 'youtube',
-        label: res.video_id,
+        label: res.title || res.video_id,
         source: res.source,
         chunksAdded: res.chunks_added,
       });
@@ -274,11 +274,12 @@ export default function Home() {
     setYoutubeError('');
   };
 
-  const handleSelectDocument = (docName) => {
+  const handleSelectDocument = (doc) => {
+    const docName = typeof doc === 'string' ? doc : doc.name;
     const ytMatch = docName.match(/^youtube_([A-Za-z0-9_-]{11})\.txt$/);
     setActiveSource({
       type: ytMatch ? 'youtube' : 'document',
-      label: ytMatch ? ytMatch[1] : docName,
+      label: (typeof doc === 'object' && doc.display_name) ? doc.display_name : (ytMatch ? ytMatch[1] : docName),
       source: docName,
       chunksAdded: null,
     });
@@ -447,9 +448,7 @@ export default function Home() {
                 </div>
                 <h1 className="text-2xl font-semibold text-[#ececec] tracking-tight mt-3">
                   {activeSource
-                    ? activeSource.type === 'youtube'
-                      ? `Chat with YouTube Video (${activeSource.label})`
-                      : `Chat with ${activeSource.label}`
+                    ? `Chat with ${activeSource.label}`
                     : 'What can I help with?'}
                 </h1>
                 <p className="text-[#9b9b9b] text-xs max-w-md mx-auto">

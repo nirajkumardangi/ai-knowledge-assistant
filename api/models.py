@@ -29,6 +29,7 @@ class ReindexResponse(BaseModel):
 class DocumentItem(BaseModel):
     # Schema for an uploaded document in data/raw.
     name: str = Field(..., description="Document filename.")
+    display_name: str | None = Field(default=None, description="Friendly display title (e.g., YouTube video title).")
     type: str = Field(..., description="Document category folder.")
     size_bytes: int = Field(..., description="File size in bytes.")
     indexed: bool = Field(..., description="Whether the document is indexed in ChromaDB.")
@@ -48,6 +49,7 @@ class YouTubeResponse(BaseModel):
     # Schema for response from the /youtube endpoint.
     status: str = Field(..., description="Success or failure status.")
     video_id: str = Field(..., description="Extracted YouTube video ID.")
+    title: str = Field(..., description="YouTube video title.")
     source: str = Field(..., description="Stored source filename.")
     chunks_added: int = Field(..., description="Number of chunks created for the video.")
     total_chunks: int = Field(..., description="Total indexed chunks.")
