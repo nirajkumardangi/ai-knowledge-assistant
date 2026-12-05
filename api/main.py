@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from core.exporter import generate_word_export, generate_pdf_export
-from api.models import QuestionRequest, AskResponse, ReindexResponse, Citation
+from api.models import QuestionRequest, AskResponse, ReindexResponse, Citation, DocumentItem, DocumentsResponse
 from core.config import PROJECT_ROOT
 from core.rag import ask_question
 
@@ -106,6 +106,31 @@ def ask(payload: QuestionRequest):
     )
 
 
+@app.get("/documents", response_model=DocumentsResponse, status_code=status.HTTP_200_OK)
+def list_documents():
+    # List all uploaded documents in data/raw along with their indexing status.
+    from core.embedder import get_indexed_sources
+
+    raw_dir = PROJECT_ROOT / "data" / "raw"
+    supported_suffixes = {".pdf", ".docx", ".md", ".txt", ".csv"}
+    indexed_sources, _ = get_indexed_sources()
+
+    docs = []
+    if raw_dir.exists():
+        for filepath in sorted(raw_dir.rglob("*"), key=lambda p: p.name.lower()):
+            if filepath.is_file() and filepath.suffix.lower() in supported_suffixes:
+                docs.append(
+                    DocumentItem(
+                        name=filepath.name,
+                        type=filepath.parent.name,
+                        size_bytes=filepath.stat().st_size,
+                        indexed=filepath.name in indexed_sources,
+                    )
+                )
+
+    return DocumentsResponse(documents=docs)
+
+
 @app.post("/upload", status_code=status.HTTP_200_OK)
 async def upload_file(file: UploadFile = File(...)):
     # Upload document. Supported formats: .pdf, .docx, .md, .txt, .csv
@@ -145,16 +170,25 @@ async def upload_file(file: UploadFile = File(...)):
 
 @app.post("/reindex", response_model=ReindexResponse, status_code=status.HTTP_200_OK)
 def reindex():
-    # Parse documents, rebuild chunks, and index in ChromaDB.
+    # Parse only new documents, append chunks, and index only new chunks in ChromaDB.
     try:
-        from core.ingest import ingest_all, save_chunks
-        from core.embedder import build_index
+        from core.ingest import ingest_all, load_chunks, save_chunks
+        from core.embedder import build_index, get_indexed_sources
 
-        print("[API] Starting re-indexing...")
-        chunks = ingest_all()
-        save_chunks(chunks)
-        total_chunks = build_index()
+        print("[API] Checking for new documents to index...")
+        indexed_sources, existing_count = get_indexed_sources()
+        new_chunks = ingest_all(skip_sources=indexed_sources)
 
+        if not new_chunks:
+            print(f"[API] No new documents found. Returning existing count ({existing_count}).")
+            return ReindexResponse(status="success", total_chunks=existing_count)
+
+        existing_chunks = load_chunks()
+        seen_ids = {c["chunk_id"] for c in existing_chunks}
+        merged_chunks = existing_chunks + [c for c in new_chunks if c["chunk_id"] not in seen_ids]
+        save_chunks(merged_chunks)
+
+        total_chunks = build_index(new_chunks)
         return ReindexResponse(status="success", total_chunks=total_chunks)
     except Exception as e:
         raise HTTPException(

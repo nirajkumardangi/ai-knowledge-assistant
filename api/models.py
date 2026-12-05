@@ -23,3 +23,16 @@ class ReindexResponse(BaseModel):
     # Schema for response from the /reindex endpoint.
     status: str = Field(..., description="Success or failure status.")
     total_chunks: int = Field(..., description="Total indexed chunks.")
+
+
+class DocumentItem(BaseModel):
+    # Schema for an uploaded document in data/raw.
+    name: str = Field(..., description="Document filename.")
+    type: str = Field(..., description="Document category folder.")
+    size_bytes: int = Field(..., description="File size in bytes.")
+    indexed: bool = Field(..., description="Whether the document is indexed in ChromaDB.")
+
+
+class DocumentsResponse(BaseModel):
+    # Schema for response from the /documents endpoint.
+    documents: list[DocumentItem] = Field(..., description="List of uploaded documents.")

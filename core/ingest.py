@@ -53,8 +53,8 @@ def extract_text(filepath: Path) -> str | None:
     return None
 
 # Ingestion
-def ingest_all() -> list[dict]:
-    # Ingest, clean, and chunk all documents found in the raw directory.
+def ingest_all(skip_sources: set[str] | None = None) -> list[dict]:
+    # Ingest, clean, and chunk documents found in the raw directory, skipping already-indexed sources.
     all_chunks = []
     processed_files, skipped_files, failed_files = 0, 0, 0
 
@@ -63,6 +63,11 @@ def ingest_all() -> list[dict]:
 
     for filepath in sorted(RAW_DIR.rglob("*")):
         if not filepath.is_file():
+            continue
+
+        if skip_sources and filepath.name in skip_sources:
+            print(f"[SKIP] Already indexed: {filepath.name}")
+            skipped_files += 1
             continue
 
         try:
@@ -119,7 +124,19 @@ def ingest_all() -> list[dict]:
 
     return all_chunks
 
-# Save Output
+# Load / Save Output
+def load_chunks() -> list[dict]:
+    # Load existing processed chunks from chunks.json if present.
+    if not OUTPUT_FILE.exists():
+        return []
+    try:
+        with open(OUTPUT_FILE, "r", encoding="utf-8") as file:
+            data = json.load(file)
+            return data if isinstance(data, list) else []
+    except Exception:
+        return []
+
+
 def save_chunks(chunks: list[dict]) -> None:
     # Save the processed chunks to chunks.json.
     OUTPUT_FILE.parent.mkdir(parents=True, exist_ok=True)
