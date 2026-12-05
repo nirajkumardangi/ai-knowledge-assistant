@@ -30,23 +30,23 @@ export const ChatInput = ({
   };
 
   return (
-    <div className="relative flex items-end gap-2 px-5 py-3.5 bg-[#1e1f20] rounded-[28px] ring-1 ring-white/8 focus-within:ring-white/20 transition-all">
+    <div className="relative flex items-end gap-2 px-4 py-3 bg-zinc-900/90 border border-white/[0.1] rounded-2xl focus-within:border-white/[0.24] transition-colors shadow-xl">
       <textarea
         ref={textareaRef}
         rows={1}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={handleKeyDown}
-        placeholder="Ask Knowledge Assistant"
+        placeholder="Ask a question..."
         disabled={isLoading}
-        className="flex-1 max-h-[180px] min-h-[24px] bg-transparent outline-none resize-none text-[#e3e3e3] text-[15px] placeholder-[#8e918f] pr-12 py-0.5 leading-relaxed"
+        className="flex-1 max-h-[180px] min-h-[24px] bg-transparent outline-none resize-none text-zinc-100 text-sm placeholder-zinc-500 pr-11 py-0.5 leading-relaxed"
       />
       
       <button
         onClick={onSubmit}
         disabled={isLoading || !value.trim()}
         aria-label="Send message"
-        className="absolute right-3 bottom-2.5 p-2.5 rounded-full bg-[#e3e3e3] hover:bg-white text-[#131314] transition-all disabled:bg-[#282a2c] disabled:text-[#5e605f] disabled:cursor-not-allowed"
+        className="absolute right-2.5 bottom-2.5 p-2 rounded-xl bg-zinc-100 hover:bg-white text-zinc-950 transition-all disabled:bg-zinc-800 disabled:text-zinc-600 disabled:cursor-not-allowed"
       >
         {isLoading ? (
           <Loader2 className="w-4 h-4 animate-spin" />

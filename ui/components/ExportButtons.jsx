@@ -39,18 +39,18 @@ export const ExportButtons = ({ queryId }) => {
   };
 
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className="flex flex-wrap gap-1.5">
       <button
         onClick={handleExportWord}
         disabled={exportingWord || wordDone}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors disabled:opacity-50"
+        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/[0.08] bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors disabled:opacity-50"
       >
         {exportingWord ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : wordDone ? (
           <Check className="w-3.5 h-3.5 text-emerald-400" />
         ) : (
-          <FileDown className="w-3.5 h-3.5 text-[#a8c7fa]" />
+          <FileDown className="w-3.5 h-3.5" />
         )}
         <span>Word</span>
       </button>
@@ -58,14 +58,14 @@ export const ExportButtons = ({ queryId }) => {
       <button
         onClick={handleExportPdf}
         disabled={exportingPdf || pdfDone}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors disabled:opacity-50"
+        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/[0.08] bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors disabled:opacity-50"
       >
         {exportingPdf ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
         ) : pdfDone ? (
           <Check className="w-3.5 h-3.5 text-emerald-400" />
         ) : (
-          <FileDown className="w-3.5 h-3.5 text-emerald-400" />
+          <FileDown className="w-3.5 h-3.5" />
         )}
         <span>PDF</span>
       </button>

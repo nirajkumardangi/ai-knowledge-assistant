@@ -24,20 +24,20 @@ export const CitationPanel = ({ citations }) => {
   };
 
   return (
-    <div className="mt-4 rounded-2xl bg-[#1e1f20] overflow-hidden">
+    <div className="mt-4 rounded-xl border border-white/[0.08] bg-zinc-900/60 overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-4 py-2.5 text-xs font-medium text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+        className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors"
       >
         <span className="flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5 text-[#a8c7fa]" />
+          <FileText className="w-3.5 h-3.5 text-zinc-400" />
           <span>Sources ({citations.length})</span>
         </span>
         {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
       </button>
 
       {isOpen && (
-        <div className="px-4 pb-3 pt-1 space-y-2.5 max-h-60 overflow-y-auto divide-y divide-white/5">
+        <div className="px-3.5 pb-3 pt-1 space-y-2.5 max-h-60 overflow-y-auto border-t border-white/[0.06] divide-y divide-white/[0.06]">
           {citations.map((citation, index) => {
             const percentage = Math.round(citation.score * 100);
             return (
@@ -46,23 +46,22 @@ export const CitationPanel = ({ citations }) => {
                 className={`text-xs flex flex-col gap-1.5 ${index > 0 ? 'pt-2.5' : ''}`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-medium text-[#e3e3e3] truncate max-w-[70%]" title={citation.source}>
+                  <span className="font-medium text-zinc-200 truncate max-w-[70%]" title={citation.source}>
                     {citation.source}
                   </span>
-                  <span className={`font-mono text-[10px] ${getScoreTextClass(citation.score)} flex items-center`}>
+                  <span className={`font-mono tabular-nums text-[10px] ${getScoreTextClass(citation.score)} flex items-center`}>
                     {percentage}% match
                   </span>
                 </div>
                 
-                {/* Score Progress Bar */}
-                <div className="w-full h-1 bg-[#282a2c] rounded-full overflow-hidden">
+                <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
                   <div
                     className={`h-full ${getScoreColorClass(citation.score)} transition-all duration-500`}
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
                 
-                <span className="text-[10px] text-[#8e918f] font-mono">
+                <span className="text-[10px] text-zinc-500 font-mono">
                   {citation.chunk_id}
                 </span>
               </div>

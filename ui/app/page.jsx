@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Menu, Video, X, PanelLeftOpen, Sparkles, SquarePen, FileText
+  Menu, Video, X, PanelLeftOpen, Layers, SquarePen, FileText, ArrowUpRight
 } from 'lucide-react';
 import { askQuestion, reindexDocuments, uploadFile, getDocuments, deleteDocument, ingestYoutubeVideo } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
@@ -17,7 +17,7 @@ export default function Home() {
   const [isLoading, setIsLoading] = useState(false);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
-  const [sidebarWidth, setSidebarWidth] = useState(280);
+  const [sidebarWidth, setSidebarWidth] = useState(268);
   
   // Reindexing state
   const [indexStatus, setIndexStatus] = useState('idle');
@@ -331,7 +331,7 @@ export default function Home() {
       ];
 
   return (
-    <div className="flex h-screen bg-[#131314] text-[#e3e3e3] overflow-hidden font-sans">
+    <div className="flex h-screen bg-[#09090b] text-zinc-100 overflow-hidden font-sans">
       
       <Sidebar 
         savedChats={savedChats}
@@ -367,19 +367,19 @@ export default function Home() {
         setSidebarWidth={handleSetSidebarWidth}
       />
 
-      {/* 2. Google Gemini-style Main Workspace */}
-      <main className="flex-1 flex flex-col justify-between bg-[#131314] relative min-w-0">
+      {/* Main Workspace */}
+      <main className="flex-1 flex flex-col justify-between bg-[#09090b] relative min-w-0">
         
-        {/* Clean Minimal Header */}
-        <header className="h-14 flex items-center justify-between px-4 md:px-6 bg-[#131314] z-10">
-          <div className="flex items-center gap-2">
+        {/* Clean Minimal Top Bar */}
+        <header className="h-12 border-b border-white/[0.06] flex items-center justify-between px-4 md:px-6 bg-[#09090b] z-10">
+          <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
               onClick={() => setMobileSidebarOpen(true)}
               title="Open sidebar"
-              className="md:hidden p-2 rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+              className="md:hidden p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
             >
-              <Menu className="w-5 h-5" />
+              <Menu className="w-4 h-4" />
             </button>
 
             {!desktopSidebarOpen && (
@@ -388,15 +388,15 @@ export default function Home() {
                   type="button"
                   onClick={() => setDesktopSidebarOpen(true)}
                   title="Show sidebar"
-                  className="hidden md:flex p-2 rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+                  className="hidden md:flex p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
                 >
-                  <PanelLeftOpen className="w-5 h-5" />
+                  <PanelLeftOpen className="w-4 h-4" />
                 </button>
                 <button
                   type="button"
                   onClick={handleNewChat}
-                  title="New chat"
-                  className="hidden md:flex p-2 rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+                  title="New conversation"
+                  className="hidden md:flex p-1.5 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800/80 transition-colors"
                 >
                   <SquarePen className="w-4 h-4" />
                 </button>
@@ -404,11 +404,11 @@ export default function Home() {
             )}
 
             {activeSource ? (
-              <div className="flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#1e1f20] text-[#e3e3e3]">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/[0.08] text-zinc-200 min-w-0">
                 {activeSource.type === 'youtube' ? (
                   <Video className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
                 ) : (
-                  <FileText className="w-3.5 h-3.5 text-[#a8c7fa] flex-shrink-0" />
+                  <FileText className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
                 )}
                 <span className="text-xs font-medium max-w-[260px] truncate" title={activeSource.label}>
                   {activeSource.label}
@@ -416,57 +416,60 @@ export default function Home() {
                 <button
                   type="button"
                   onClick={handleClearSource}
-                  title="Switch back to all documents"
-                  className="text-[#8e918f] hover:text-[#e3e3e3] ml-0.5"
+                  title="Clear filter and search all documents"
+                  className="text-zinc-500 hover:text-zinc-100 ml-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <div className="flex items-center gap-2 px-2">
-                <span className="text-[17px] font-medium text-[#e3e3e3] tracking-tight">
-                  Knowledge Assistant
-                </span>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full bg-[#1e1f20] text-[10px] font-medium text-[#c4c7c5]">
-                  Gemini
-                </span>
-              </div>
+              <span className="text-xs font-medium text-zinc-300 px-1">
+                Knowledge Assistant
+              </span>
             )}
+          </div>
+
+          <div className="flex items-center gap-2 text-[11px] text-zinc-500 tabular-nums">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            <span className="hidden sm:inline">
+              {activeSource ? 'Scoped search' : `${documents.length} source${documents.length === 1 ? '' : 's'} ready`}
+            </span>
           </div>
         </header>
 
         {/* Message Space */}
-        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4">
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-6">
           {messages.length === 0 ? (
             
-            /* Google Gemini-style Welcome Screen */
-            <div className="h-full flex flex-col justify-center max-w-3xl mx-auto space-y-10 animate-fade-in px-2">
-              <div className="space-y-1.5">
-                <h1 className="text-3xl sm:text-4xl font-medium tracking-tight bg-gradient-to-r from-[#4285f4] via-[#9b72cb] to-[#d96570] bg-clip-text text-transparent">
+            /* Clean Executive Welcome Screen */
+            <div className="h-full flex flex-col justify-center max-w-2xl mx-auto space-y-8 animate-fade-in px-2">
+              <div className="space-y-2">
+                <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-white/[0.08] flex items-center justify-center mb-3">
+                  <Layers className="w-4 h-4 text-zinc-200" />
+                </div>
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-100">
                   {activeSource
                     ? activeSource.label
-                    : 'Hello, ready to explore'}
+                    : 'Ask your knowledge base'}
                 </h1>
-                <p className="text-xl sm:text-2xl font-normal text-[#5e605f]">
+                <p className="text-sm text-zinc-400">
                   {activeSource
-                    ? 'Ask anything from this selected source'
-                    : 'What would you like to know from your knowledge base?'}
+                    ? 'Responses are scoped strictly to this source. Click × above to search across all documents.'
+                    : 'Query uploaded documents, scanned PDFs, or imported YouTube transcripts with cited answers.'}
                 </p>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 w-full">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                 {sampleQuestions.map((q, idx) => (
                   <button
                     key={idx}
                     onClick={() => {
                       setInputVal(q);
                     }}
-                    className="group flex flex-col justify-between min-h-[112px] p-4 rounded-2xl bg-[#1e1f20] hover:bg-[#282a2c] text-left transition-colors text-[13px] text-[#e3e3e3]"
+                    className="group flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border border-white/[0.07] bg-zinc-900/40 hover:bg-zinc-900 hover:border-white/[0.14] text-left transition-all text-xs text-zinc-300 hover:text-zinc-100"
                   >
                     <span className="leading-snug">{q}</span>
-                    <span className="self-end mt-3 p-1.5 rounded-full bg-[#131314] text-[#c4c7c5] group-hover:text-white transition-colors">
-                      <Sparkles className="w-3.5 h-3.5" />
-                    </span>
+                    <ArrowUpRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-300 flex-shrink-0 transition-colors" />
                   </button>
                 ))}
               </div>
@@ -474,8 +477,8 @@ export default function Home() {
 
           ) : (
             
-            /* Real message log */
-            <div className="max-w-3xl mx-auto space-y-7 pb-6">
+            /* Message Log */
+            <div className="max-w-3xl mx-auto space-y-6 pb-6">
               {messages.map(msg => (
                 <ChatMessage
                   key={msg.id}
@@ -485,15 +488,15 @@ export default function Home() {
                 />
               ))}
               
-              {/* Gemini-style Thinking Shimmer */}
+              {/* Minimal Thinking Shimmer */}
               {isLoading && (
-                <div className="flex gap-4 w-full justify-start animate-pulse">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#1e1f20] flex items-center justify-center">
-                    <Sparkles className="w-4 h-4 text-[#a8c7fa] animate-spin" />
+                <div className="flex gap-3.5 w-full justify-start animate-pulse">
+                  <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-zinc-900 border border-white/[0.08] flex items-center justify-center">
+                    <Layers className="w-3.5 h-3.5 text-zinc-500" />
                   </div>
-                  <div className="flex-1 flex flex-col gap-2.5 pt-2 max-w-md">
-                    <div className="h-3 w-full bg-[#1e1f20] rounded-full" />
-                    <div className="h-3 w-4/5 bg-[#1e1f20] rounded-full" />
+                  <div className="flex-1 flex flex-col gap-2 pt-1.5 max-w-md">
+                    <div className="h-3 w-full bg-zinc-900 rounded-md" />
+                    <div className="h-3 w-3/4 bg-zinc-900 rounded-md" />
                   </div>
                 </div>
               )}
@@ -504,8 +507,8 @@ export default function Home() {
           )}
         </div>
 
-        {/* Sticky Gemini Prompt Composer */}
-        <footer className="px-4 pb-4 pt-2 bg-[#131314]">
+        {/* Sticky Input Composer */}
+        <footer className="px-4 pb-4 pt-2 bg-[#09090b]">
           <div className="max-w-3xl mx-auto space-y-2">
             <ChatInput
               value={inputVal}
@@ -513,8 +516,8 @@ export default function Home() {
               onSubmit={handleSubmit}
               isLoading={isLoading}
             />
-            <p className="text-[11px] text-[#8e918f] text-center">
-              Knowledge Assistant may display inaccurate info. Double-check cited sources.
+            <p className="text-[11px] text-zinc-600 text-center">
+              Answers are grounded in your indexed sources. Verify critical details from citations.
             </p>
           </div>
         </footer>

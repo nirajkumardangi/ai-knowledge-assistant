@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Sparkles, Clock, Copy, Check, Pencil, X, Send } from 'lucide-react';
+import { Layers, Clock, Copy, Check, Pencil, X, Send } from 'lucide-react';
 import { CitationPanel } from './CitationPanel';
 import { ExportButtons } from './ExportButtons';
 import { MarkdownRenderer } from './MarkdownRenderer';
@@ -32,31 +32,31 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
   };
 
   return (
-    <div className={`flex gap-4 w-full ${isUser ? 'justify-end' : 'justify-start'} animate-fade-in group`}>
-      {/* Gemini-style Assistant Sparkle */}
+    <div className={`flex gap-3.5 w-full ${isUser ? 'justify-end' : 'justify-start'} animate-fade-in group`}>
+      {/* Crisp Geometric Assistant Icon */}
       {!isUser && (
-        <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#1e1f20] flex items-center justify-center mt-0.5">
-          <Sparkles className="w-4 h-4 text-[#a8c7fa]" />
+        <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-zinc-900 border border-white/[0.08] flex items-center justify-center mt-0.5">
+          <Layers className="w-3.5 h-3.5 text-zinc-300" />
         </div>
       )}
 
       {/* Message Content */}
       <div className={`${isUser ? 'max-w-[78%] items-end' : 'flex-1 min-w-0 items-start'} flex flex-col gap-1.5`}>
         <div
-          className={`text-[15px] ${
+          className={`text-sm ${
             isUser
-              ? 'px-5 py-3 rounded-3xl bg-[#282a2c] text-[#e3e3e3]'
-              : 'w-full text-[#e3e3e3] pt-0.5 leading-7'
+              ? 'px-4 py-2.5 rounded-2xl bg-zinc-800/90 text-zinc-100 border border-white/[0.06]'
+              : 'w-full text-zinc-200 pt-0.5 leading-relaxed'
           }`}
         >
           {isUser ? (
             isEditing ? (
-              <div className="flex flex-col gap-2.5 min-w-[260px] sm:min-w-[380px]">
+              <div className="flex flex-col gap-2 min-w-[260px] sm:min-w-[380px]">
                 <textarea
                   value={editText}
                   onChange={(e) => setEditText(e.target.value)}
                   rows={3}
-                  className="w-full p-3 rounded-2xl bg-[#131314] text-[#e3e3e3] text-sm outline-none resize-y ring-1 ring-white/15 focus:ring-[#a8c7fa]/50"
+                  className="w-full p-2.5 rounded-xl bg-zinc-950 text-zinc-100 text-sm outline-none resize-y border border-white/[0.12] focus:border-white/[0.25]"
                 />
                 <div className="flex items-center justify-end gap-2">
                   <button
@@ -65,7 +65,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                       setEditText(message.text || '');
                       setIsEditing(false);
                     }}
-                    className="flex items-center gap-1 px-3.5 py-1.5 rounded-full hover:bg-[#333537] text-[#c4c7c5] text-xs font-medium"
+                    className="flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-medium"
                   >
                     <X className="w-3 h-3" />
                     Cancel
@@ -74,10 +74,10 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                     type="button"
                     onClick={handleSaveEdit}
                     disabled={!editText.trim() || isLoading}
-                    className="flex items-center gap-1 px-3.5 py-1.5 rounded-full bg-[#a8c7fa] hover:bg-[#c2d8fc] text-[#062e6f] text-xs font-semibold disabled:opacity-50"
+                    className="flex items-center gap-1 px-3 py-1 rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 text-xs font-semibold disabled:opacity-50"
                   >
                     <Send className="w-3 h-3" />
-                    Update
+                    Save & Send
                   </button>
                 </div>
               </div>
@@ -94,12 +94,12 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                 <CitationPanel citations={message.citations} />
               )}
 
-              {/* Gemini-style clean borderless action bar */}
-              <div className="flex flex-wrap items-center gap-1 mt-2.5">
+              {/* Minimal Action Toolbar */}
+              <div className="flex flex-wrap items-center gap-1.5 mt-3">
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-full text-[#c4c7c5] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/[0.08] bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
                 >
                   {copied ? (
                     <>
@@ -122,7 +122,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                 )}
 
                 {message.latencyMs !== undefined && (
-                  <span className="flex items-center gap-1 ml-auto text-[11px] text-[#8e918f]">
+                  <span className="flex items-center gap-1 ml-auto text-[11px] text-zinc-500 tabular-nums">
                     <Clock className="w-3 h-3" />
                     {message.latencyMs} ms
                   </span>
@@ -134,12 +134,12 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
 
         {/* User Question Copy & Edit Actions */}
         {isUser && !isEditing && (
-          <div className="flex items-center gap-1 px-2 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
+          <div className="flex items-center gap-1 px-1 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
             <button
               type="button"
               onClick={handleCopy}
               title="Copy question"
-              className="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] text-[#8e918f] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors"
+              className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors"
             >
               {copied ? (
                 <>
@@ -162,7 +162,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                 }}
                 disabled={isLoading}
                 title="Edit question"
-                className="flex items-center gap-1 px-2 py-1 rounded-full text-[11px] text-[#8e918f] hover:text-[#e3e3e3] hover:bg-[#282a2c] transition-colors disabled:opacity-40"
+                className="flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] text-zinc-500 hover:text-zinc-200 hover:bg-zinc-800/80 transition-colors disabled:opacity-40"
               >
                 <Pencil className="w-3 h-3" />
                 <span>Edit</span>
