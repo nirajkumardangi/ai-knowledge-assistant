@@ -252,6 +252,9 @@ export default function Home() {
         source: res.source,
         chunksAdded: res.chunks_added,
       });
+      setActiveChatId(null);
+      setMessages([]);
+      setInputVal('');
       setYoutubeStatus('success');
       setYoutubeUrl('');
       fetchDocuments();
@@ -269,16 +272,38 @@ export default function Home() {
     setYoutubeError('');
   };
 
+  const handleSelectYoutubeDoc = (docName) => {
+    const match = docName.match(/^youtube_([A-Za-z0-9_-]{11})\.txt$/);
+    if (!match) return;
+    setActiveYoutube({
+      videoId: match[1],
+      source: docName,
+      chunksAdded: null,
+    });
+    setActiveChatId(null);
+    setMessages([]);
+    setInputVal('');
+    setYoutubeStatus('success');
+    setYoutubeError('');
+  };
+
   const handleEditQuestion = (messageId, newText) => {
     handleSubmit(newText, messageId);
   };
 
-  const sampleQuestions = [
-    "What is the leave policy?",
-    "How to deploy to production?",
-    "What forms does Care Partners fill?",
-    "Who is on the engineering team?"
-  ];
+  const sampleQuestions = activeYoutube
+    ? [
+        "Summarize this video in bullet points",
+        "What are the key takeaways?",
+        "List the main topics with timestamps",
+        "Explain the core concept simply"
+      ]
+    : [
+        "What is the leave policy?",
+        "How to deploy to production?",
+        "What forms does Care Partners fill?",
+        "Who is on the engineering team?"
+      ];
 
   return (
     <div className="flex h-screen bg-[#212121] text-[#ececec] overflow-hidden font-sans">
@@ -306,6 +331,7 @@ export default function Home() {
         activeYoutube={activeYoutube}
         handleLoadYoutube={handleLoadYoutube}
         handleClearYoutube={handleClearYoutube}
+        handleSelectYoutubeDoc={handleSelectYoutubeDoc}
         mobileOpen={mobileSidebarOpen}
         setMobileOpen={setMobileSidebarOpen}
         desktopOpen={desktopSidebarOpen}
@@ -384,10 +410,12 @@ export default function Home() {
                   <Sparkles className="w-5 h-5 text-[#ececec]" />
                 </div>
                 <h1 className="text-2xl font-semibold text-[#ececec] tracking-tight mt-3">
-                  What can I help with?
+                  {activeYoutube ? `Chat with YouTube Video (${activeYoutube.videoId})` : 'What can I help with?'}
                 </h1>
                 <p className="text-[#9b9b9b] text-xs max-w-md mx-auto">
-                  Ask anything from your uploaded documents or paste a YouTube video link in the sidebar to chat with its transcript.
+                  {activeYoutube
+                    ? 'Answers will be generated strictly from this YouTube video transcript. Click × in the header to switch back to all documents.'
+                    : 'Ask anything from your uploaded documents or paste a YouTube video link in the sidebar to chat with its transcript.'}
                 </p>
               </div>
 

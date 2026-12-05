@@ -30,6 +30,7 @@ export const Sidebar = ({
   activeYoutube = null,
   handleLoadYoutube,
   handleClearYoutube,
+  handleSelectYoutubeDoc,
   mobileOpen,
   setMobileOpen,
   desktopOpen,
@@ -233,7 +234,7 @@ export const Sidebar = ({
 
                 {activeYoutube && (
                   <p className="text-[10px] text-emerald-400 truncate">
-                    ✓ {activeYoutube.videoId} ({activeYoutube.chunksAdded} chunks)
+                    ✓ {activeYoutube.videoId}{activeYoutube.chunksAdded ? ` (${activeYoutube.chunksAdded} chunks)` : ''}
                   </p>
                 )}
                 {youtubeStatus === 'error' && youtubeError && (
@@ -325,30 +326,45 @@ export const Sidebar = ({
                       ) : documents.length === 0 ? (
                         <p className="text-[10px] text-[#8e8e8e] italic">No documents uploaded.</p>
                       ) : (
-                        documents.map((doc) => (
-                          <div
-                            key={`${doc.type}/${doc.name}`}
-                            className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#171717] border border-white/5 text-[10px]"
-                          >
-                            <div className="min-w-0 flex-1">
-                              <p className="text-[#ececec] truncate" title={doc.name}>
-                                {doc.name}
-                              </p>
-                              <p className="text-[#8e8e8e] uppercase text-[9px]">
-                                {doc.type} · {formatFileSize(doc.size_bytes)}
-                              </p>
-                            </div>
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
-                                doc.indexed
-                                  ? 'bg-emerald-500/15 text-emerald-400'
-                                  : 'bg-amber-500/15 text-amber-400'
-                              }`}
+                        documents.map((doc) => {
+                          const isYoutubeDoc = /^youtube_[A-Za-z0-9_-]{11}\.txt$/.test(doc.name);
+                          return (
+                            <div
+                              key={`${doc.type}/${doc.name}`}
+                              className="flex items-center justify-between gap-2 px-2 py-1 rounded bg-[#171717] border border-white/5 text-[10px]"
                             >
-                              {doc.indexed ? 'Indexed' : 'Pending'}
-                            </span>
-                          </div>
-                        ))
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[#ececec] truncate" title={doc.name}>
+                                  {doc.name}
+                                </p>
+                                <p className="text-[#8e8e8e] uppercase text-[9px]">
+                                  {doc.type} · {formatFileSize(doc.size_bytes)}
+                                </p>
+                              </div>
+                              {isYoutubeDoc && handleSelectYoutubeDoc && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    handleSelectYoutubeDoc(doc.name);
+                                    setMobileOpen(false);
+                                  }}
+                                  className="px-1.5 py-0.5 rounded bg-rose-500/20 hover:bg-rose-500/35 text-rose-300 text-[9px] font-medium flex-shrink-0"
+                                >
+                                  Chat
+                                </button>
+                              )}
+                              <span
+                                className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
+                                  doc.indexed
+                                    ? 'bg-emerald-500/15 text-emerald-400'
+                                    : 'bg-amber-500/15 text-amber-400'
+                                }`}
+                              >
+                                {doc.indexed ? 'Indexed' : 'Pending'}
+                              </span>
+                            </div>
+                          );
+                        })
                       )}
                     </div>
                   )}
