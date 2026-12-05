@@ -4,6 +4,8 @@ core/exporter.py
 Handles generation of formatted Word and Excel documents from query results.
 """
 
+import html
+import re
 from io import BytesIO
 from datetime import datetime
 from docx import Document
@@ -13,6 +15,101 @@ from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib import colors
+
+INLINE_TOKEN_RE = re.compile(r"(\*\*.*?\*\*|\*[^*\n]+?\*|`[^`\n]+?`)")
+
+
+def _parse_inline_tokens(text: str) -> list[tuple[str, str]]:
+    # Split text into inline formatting tokens: bold, italic, code, or plain text.
+    tokens = []
+    for part in INLINE_TOKEN_RE.split(text):
+        if not part:
+            continue
+        if part.startswith("**") and part.endswith("**") and len(part) > 4:
+            tokens.append(("bold", part[2:-2]))
+        elif part.startswith("*") and part.endswith("*") and len(part) > 2:
+            tokens.append(("italic", part[1:-1]))
+        elif part.startswith("`") and part.endswith("`") and len(part) > 2:
+            tokens.append(("code", part[1:-1]))
+        else:
+            tokens.append(("text", part))
+    return tokens
+
+
+def _parse_markdown_blocks(text: str) -> list[dict]:
+    # Parse Markdown text into structured blocks for Word and PDF rendering.
+    blocks = []
+    lines = (text or "").splitlines()
+    in_code = False
+    code_lines = []
+
+    for line in lines:
+        stripped = line.strip()
+        if stripped.startswith("```"):
+            if in_code:
+                blocks.append({"type": "code", "text": "\n".join(code_lines)})
+                code_lines = []
+                in_code = False
+            else:
+                in_code = True
+            continue
+
+        if in_code:
+            code_lines.append(line)
+            continue
+
+        if not stripped:
+            continue
+
+        leading_spaces = len(line) - len(line.lstrip(" "))
+        indent = min(leading_spaces // 2, 3)
+
+        if stripped.startswith("### "):
+            blocks.append({"type": "heading", "level": 3, "text": stripped[4:]})
+        elif stripped.startswith("## "):
+            blocks.append({"type": "heading", "level": 2, "text": stripped[3:]})
+        elif stripped.startswith("# "):
+            blocks.append({"type": "heading", "level": 1, "text": stripped[2:]})
+        elif stripped.startswith("- ") or stripped.startswith("* "):
+            blocks.append({"type": "bullet", "indent": indent, "text": stripped[2:]})
+        elif m := re.match(r"^(\d+)\.\s+(.*)$", stripped):
+            blocks.append({"type": "numbered", "indent": indent, "number": m.group(1), "text": m.group(2)})
+        else:
+            blocks.append({"type": "paragraph", "text": stripped})
+
+    if code_lines:
+        blocks.append({"type": "code", "text": "\n".join(code_lines)})
+
+    return blocks
+
+
+def _add_word_formatted_runs(paragraph, text: str, base_color: RGBColor, base_size: Pt = Pt(10.5)) -> None:
+    # Add styled docx runs from inline Markdown tokens.
+    for kind, val in _parse_inline_tokens(text):
+        run = paragraph.add_run(val)
+        run.font.name = "Consolas" if kind == "code" else "Segoe UI"
+        run.font.size = Pt(9.5) if kind == "code" else base_size
+        run.font.color.rgb = RGBColor(30, 64, 175) if kind == "code" else base_color
+        if kind == "bold":
+            run.font.bold = True
+        elif kind == "italic":
+            run.font.italic = True
+
+
+def _to_reportlab_markup(text: str) -> str:
+    # Convert inline Markdown tokens to ReportLab XML-safe markup.
+    parts = []
+    for kind, val in _parse_inline_tokens(text):
+        safe = html.escape(val)
+        if kind == "bold":
+            parts.append(f"<b>{safe}</b>")
+        elif kind == "italic":
+            parts.append(f"<i>{safe}</i>")
+        elif kind == "code":
+            parts.append(f'<font name="Courier" color="#1E40AF">{safe}</font>')
+        else:
+            parts.append(safe)
+    return "".join(parts)
 
 def generate_word_export(query: dict) -> BytesIO:
     """
@@ -101,12 +198,54 @@ def generate_word_export(query: dict) -> BytesIO:
     a_heading_run.font.size = Pt(14)
     a_heading_run.font.color.rgb = PRIMARY_COLOR
 
-    a_p = doc.add_paragraph()
-    a_run = a_p.add_run(query.get("answer"))
-    a_run.font.name = "Segoe UI"
-    a_run.font.size = Pt(11)
-    a_run.font.color.rgb = BODY_COLOR
-    a_p.paragraph_format.line_spacing = 1.25
+    for block in _parse_markdown_blocks(query.get("answer", "")):
+        btype = block["type"]
+        if btype == "heading":
+            p = doc.add_paragraph()
+            p.paragraph_format.space_before = Pt(8)
+            p.paragraph_format.space_after = Pt(3)
+            size = Pt(12.5) if block["level"] == 1 else Pt(11.5) if block["level"] == 2 else Pt(11)
+            r = p.add_run(block["text"])
+            r.font.name = "Segoe UI"
+            r.font.bold = True
+            r.font.size = size
+            r.font.color.rgb = PRIMARY_COLOR
+        elif btype == "bullet":
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Pt(14 + block["indent"] * 16)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.line_spacing = 1.2
+            bullet_char = "◦ " if block["indent"] > 0 else "• "
+            b_run = p.add_run(bullet_char)
+            b_run.font.name = "Segoe UI"
+            b_run.font.size = Pt(10.5)
+            b_run.font.color.rgb = SECONDARY_COLOR
+            _add_word_formatted_runs(p, block["text"], BODY_COLOR)
+        elif btype == "numbered":
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Pt(14 + block["indent"] * 16)
+            p.paragraph_format.space_after = Pt(3)
+            p.paragraph_format.line_spacing = 1.2
+            n_run = p.add_run(f"{block['number']}. ")
+            n_run.font.name = "Segoe UI"
+            n_run.font.bold = True
+            n_run.font.size = Pt(10.5)
+            n_run.font.color.rgb = PRIMARY_COLOR
+            _add_word_formatted_runs(p, block["text"], BODY_COLOR)
+        elif btype == "code":
+            p = doc.add_paragraph()
+            p.paragraph_format.left_indent = Pt(16)
+            p.paragraph_format.space_before = Pt(4)
+            p.paragraph_format.space_after = Pt(6)
+            r = p.add_run(block["text"])
+            r.font.name = "Consolas"
+            r.font.size = Pt(9.5)
+            r.font.color.rgb = PRIMARY_COLOR
+        else:
+            p = doc.add_paragraph()
+            p.paragraph_format.space_after = Pt(6)
+            p.paragraph_format.line_spacing = 1.25
+            _add_word_formatted_runs(p, block["text"], BODY_COLOR)
 
     # Section: Sources & Citations
     c_heading = doc.add_heading(level=2)
@@ -275,12 +414,51 @@ def generate_pdf_export(query: dict) -> BytesIO:
     story.append(Paragraph(meta_text, body_style))
     
     story.append(Paragraph("2. User Query", h2_style))
-    story.append(Paragraph(f"\"{query.get('question')}\"", question_style))
+    story.append(Paragraph(f"\"{html.escape(str(query.get('question', '')))}\"", question_style))
     
     story.append(Paragraph("3. Grounded Answer", h2_style))
-    # Replace newlines with <br/> to display formatted paragraphs
-    formatted_answer = query.get("answer").replace('\n', '<br/>')
-    story.append(Paragraph(formatted_answer, body_style))
+    code_style = ParagraphStyle(
+        'CodeBlockCustom',
+        parent=styles['Normal'],
+        fontName='Courier',
+        fontSize=8.5,
+        leading=12,
+        textColor=colors.HexColor('#0F172A'),
+        backColor=colors.HexColor('#F1F5F9'),
+        leftIndent=12,
+        rightIndent=12,
+        spaceBefore=4,
+        spaceAfter=6
+    )
+
+    for block in _parse_markdown_blocks(query.get("answer", "")):
+        btype = block["type"]
+        if btype == "heading":
+            story.append(Paragraph(f"<b>{html.escape(block['text'])}</b>", body_style))
+        elif btype == "bullet":
+            indent_px = 14 + block["indent"] * 16
+            bullet_char = "&#9702;" if block["indent"] > 0 else "&#8226;"
+            item_style = ParagraphStyle(
+                f'Bullet_{block["indent"]}',
+                parent=body_style,
+                leftIndent=indent_px,
+                spaceAfter=4,
+            )
+            story.append(Paragraph(f"{bullet_char} {_to_reportlab_markup(block['text'])}", item_style))
+        elif btype == "numbered":
+            indent_px = 14 + block["indent"] * 16
+            item_style = ParagraphStyle(
+                f'Num_{block["indent"]}',
+                parent=body_style,
+                leftIndent=indent_px,
+                spaceAfter=4,
+            )
+            story.append(Paragraph(f"<b>{block['number']}.</b> {_to_reportlab_markup(block['text'])}", item_style))
+        elif btype == "code":
+            safe_code = html.escape(block["text"]).replace("\n", "<br/>")
+            story.append(Paragraph(safe_code, code_style))
+        else:
+            story.append(Paragraph(_to_reportlab_markup(block["text"]), body_style))
     
     story.append(Paragraph("4. Context Citations", h2_style))
     citations_data = query.get("citations", [])
