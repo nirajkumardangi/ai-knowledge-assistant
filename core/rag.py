@@ -8,8 +8,79 @@ to produce grounded, cited answers to user queries.
 import time
 import requests
 from datetime import datetime
-from core.config import OLLAMA_URL, OLLAMA_MODEL, TOP_K
+from core.config import (
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    LLM_PROVIDER,
+    OLLAMA_MODEL,
+    OLLAMA_URL,
+    TOP_K,
+)
 from core.retriever import search
+
+
+SYSTEM_INSTRUCTIONS = (
+    "You are a helpful internal knowledge assistant for a technology company.\n"
+    "Rules:\n"
+    "1. For greetings (hi, hello, hey, etc.) or casual conversation, respond naturally and friendly.\n"
+    "2. For knowledge questions, answer based ONLY on the context provided below.\n"
+    "3. If the answer cannot be found in the context, say: "
+    "\"I don't have enough information in the knowledge base to answer that.\"\n"
+    "4. Always be concise and professional."
+)
+
+
+def _generate_with_gemini(system_prompt: str, user_prompt: str) -> tuple[str, str]:
+    # Generate an answer using the Google Gemini REST API.
+    if not GEMINI_API_KEY:
+        return "", " (Note: GEMINI_API_KEY is missing in .env)"
+
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
+    payload = {
+        "system_instruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+    }
+    try:
+        response = requests.post(
+            url,
+            json=payload,
+            headers={
+                "Content-Type": "application/json",
+                "x-goog-api-key": GEMINI_API_KEY,
+            },
+            timeout=30.0,
+        )
+        if response.status_code == 200:
+            data = response.json()
+            candidates = data.get("candidates") or []
+            if candidates:
+                parts = (candidates[0].get("content") or {}).get("parts") or []
+                text = "".join(p.get("text", "") for p in parts)
+                if text:
+                    return text, ""
+            return "", " (Gemini API returned an empty response)"
+        return "", f" (Gemini API returned status code {response.status_code})"
+    except requests.exceptions.RequestException as re:
+        print(f"[RAG WARNING] Gemini request failed: {re}")
+        return "", f" (Note: Gemini API could not be reached: {type(re).__name__})"
+
+
+def _generate_with_ollama(prompt: str) -> tuple[str, str]:
+    # Generate an answer using the local Ollama API.
+    try:
+        payload = {"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}
+        response = requests.post(
+            f"{OLLAMA_URL}/api/generate",
+            json=payload,
+            headers={"Content-Type": "application/json"},
+            timeout=120.0,
+        )
+        if response.status_code == 200:
+            return response.json().get("response", ""), ""
+        return "", f" (Ollama service returned status code {response.status_code})"
+    except requests.exceptions.RequestException as re:
+        print(f"[RAG WARNING] Ollama request failed: {re}")
+        return "", f" (Note: Ollama LLM service is offline or could not be reached: {type(re).__name__})"
 
 
 def is_greeting(text: str) -> bool:
@@ -45,21 +116,19 @@ def ask_question(question: str) -> dict:
             chunks = []
 
     # 2. Build prompt from retrieved chunks
-    context_blocks = [f"--- Source: {c.get('source', 'unknown')} ---\n{c.get('text', '')[:300]}" for c in chunks]
-    context_text = "\n\n".join(context_blocks) if context_blocks else "(No relevant context found in knowledge base.)"
-    # Cap total context to avoid slow responses on low-end hardware
-    if len(context_text) > 1500:
-        context_text = context_text[:1500]
+    is_cloud = LLM_PROVIDER == "gemini"
+    chunk_char_limit = 4000 if is_cloud else 300
+    context_char_limit = 20000 if is_cloud else 1500
 
-    prompt = (
-        "SYSTEM:\n"
-        "You are a helpful internal knowledge assistant for a technology company.\n"
-        "Rules:\n"
-        "1. For greetings (hi, hello, hey, etc.) or casual conversation, respond naturally and friendly.\n"
-        "2. For knowledge questions, answer based ONLY on the context provided below.\n"
-        "3. If the answer cannot be found in the context, say: "
-        "\"I don't have enough information in the knowledge base to answer that.\"\n"
-        "4. Always be concise and professional.\n\n"
+    context_blocks = [
+        f"--- Source: {c.get('source', 'unknown')} ---\n{c.get('text', '')[:chunk_char_limit]}"
+        for c in chunks
+    ]
+    context_text = "\n\n".join(context_blocks) if context_blocks else "(No relevant context found in knowledge base.)"
+    if len(context_text) > context_char_limit:
+        context_text = context_text[:context_char_limit]
+
+    user_prompt = (
         "CONTEXT:\n"
         f"{context_text}\n\n"
         "QUESTION:\n"
@@ -67,28 +136,16 @@ def ask_question(question: str) -> dict:
         "ANSWER:\n"
     )
 
-    # 3. Query Ollama
-    answer = ""
-    ollama_error_note = ""
-    try:
-        payload = {"model": OLLAMA_MODEL, "prompt": prompt, "stream": False}
-        response = requests.post(
-            f"{OLLAMA_URL}/api/generate",
-            json=payload,
-            headers={"Content-Type": "application/json"},
-            timeout=120.0
-        )
-        if response.status_code == 200:
-            answer = response.json().get("response", "")
-        else:
-            ollama_error_note = f" (Ollama service returned status code {response.status_code})"
-    except requests.exceptions.RequestException as re:
-        print(f"[RAG WARNING] Ollama request failed: {re}")
-        ollama_error_note = f" (Note: Ollama LLM service is offline or could not be reached: {type(re).__name__})"
+    # 3. Query configured LLM provider
+    if is_cloud:
+        answer, error_note = _generate_with_gemini(SYSTEM_INSTRUCTIONS, user_prompt)
+    else:
+        full_prompt = f"SYSTEM:\n{SYSTEM_INSTRUCTIONS}\n\n{user_prompt}"
+        answer, error_note = _generate_with_ollama(full_prompt)
 
     # Fallback if generation failed
     if not answer:
-        answer = f"I don't have enough information in the knowledge base to answer that.{ollama_error_note}"
+        answer = f"I don't have enough information in the knowledge base to answer that.{error_note}"
 
     # 4. Citations & Latency
     citations = [

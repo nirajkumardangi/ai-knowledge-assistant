@@ -21,6 +21,13 @@ CHROMA_DIR = PROJECT_ROOT / "data" / "vectorstore"
 COLLECTION_NAME = "knowledge_base"
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 
+# LLM provider configuration ("gemini" or "ollama")
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
+
+# Gemini API configuration
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
+
 # Ollama LLM configuration
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://localhost:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
