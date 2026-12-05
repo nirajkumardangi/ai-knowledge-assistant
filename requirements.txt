@@ -6,6 +6,7 @@ chromadb>=0.5.3
 PyMuPDF>=1.24.5
 docx2txt>=0.8
 pandas>=2.2.2
+youtube-transcript-api>=1.2.0
 
 # API
 fastapi>=0.111.0

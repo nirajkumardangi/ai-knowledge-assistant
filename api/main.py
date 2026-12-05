@@ -11,7 +11,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import StreamingResponse
 
 from core.exporter import generate_word_export, generate_pdf_export
-from api.models import QuestionRequest, AskResponse, ReindexResponse, Citation, DocumentItem, DocumentsResponse
+from api.models import (
+    QuestionRequest,
+    AskResponse,
+    ReindexResponse,
+    Citation,
+    DocumentItem,
+    DocumentsResponse,
+    YouTubeRequest,
+    YouTubeResponse,
+)
 from core.config import PROJECT_ROOT
 from core.rag import ask_question
 
@@ -66,7 +75,7 @@ def ask(payload: QuestionRequest):
             detail="Question cannot be empty."
         )
 
-    res = ask_question(question)
+    res = ask_question(question, source_filter=payload.source_filter)
     
     citations_list = res.get("citations", [])
     retrieved_chunks = [c["chunk_id"] for c in citations_list]
@@ -129,6 +138,37 @@ def list_documents():
                 )
 
     return DocumentsResponse(documents=docs)
+
+
+@app.post("/youtube", response_model=YouTubeResponse, status_code=status.HTTP_200_OK)
+def ingest_youtube(payload: YouTubeRequest):
+    # Fetch YouTube transcript, save, and index it for chatting.
+    try:
+        from core.youtube import build_youtube_chunks
+        from core.ingest import load_chunks, save_chunks
+        from core.embedder import build_index
+
+        video_id, source_name, new_chunks = build_youtube_chunks(payload.url)
+        existing_chunks = load_chunks()
+        seen_ids = {c["chunk_id"] for c in existing_chunks}
+        merged_chunks = existing_chunks + [c for c in new_chunks if c["chunk_id"] not in seen_ids]
+        save_chunks(merged_chunks)
+
+        total_chunks = build_index(new_chunks)
+        return YouTubeResponse(
+            status="success",
+            video_id=video_id,
+            source=source_name,
+            chunks_added=len(new_chunks),
+            total_chunks=total_chunks,
+        )
+    except ValueError as ve:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(ve))
+    except Exception as e:
+        raise HTTPException(
+            status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+            detail=f"YouTube transcript ingestion failed: {str(e)}",
+        )
 
 
 @app.post("/upload", status_code=status.HTTP_200_OK)

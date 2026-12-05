@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 class QuestionRequest(BaseModel):
     # Schema for question request payload.
     question: str = Field(..., description="The user query.")
+    source_filter: str | None = Field(default=None, description="Optional source filename filter.")
 
 class Citation(BaseModel):
     # Schema for source document citations.
@@ -36,3 +37,17 @@ class DocumentItem(BaseModel):
 class DocumentsResponse(BaseModel):
     # Schema for response from the /documents endpoint.
     documents: list[DocumentItem] = Field(..., description="List of uploaded documents.")
+
+
+class YouTubeRequest(BaseModel):
+    # Schema for YouTube video transcript ingestion request.
+    url: str = Field(..., description="YouTube video URL or ID.")
+
+
+class YouTubeResponse(BaseModel):
+    # Schema for response from the /youtube endpoint.
+    status: str = Field(..., description="Success or failure status.")
+    video_id: str = Field(..., description="Extracted YouTube video ID.")
+    source: str = Field(..., description="Stored source filename.")
+    chunks_added: int = Field(..., description="Number of chunks created for the video.")
+    total_chunks: int = Field(..., description="Total indexed chunks.")
