@@ -1,9 +1,6 @@
 import json
-import os
 import shutil
-import time
-from datetime import datetime
-from io import BytesIO
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, status, File, UploadFile
@@ -85,7 +82,7 @@ def ask(payload: QuestionRequest):
     # Log metrics to JSON Lines
     log_entry = {
         "query_id": res["query_id"],
-        "timestamp": datetime.utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "question": question,
         "answer": res["answer"],
         "answer_length_chars": len(res["answer"]),
@@ -174,7 +171,12 @@ def ingest_youtube(payload: YouTubeRequest):
 @app.post("/upload", status_code=status.HTTP_200_OK)
 async def upload_file(file: UploadFile = File(...)):
     # Upload document. Supported formats: .pdf, .docx, .md, .txt, .csv
-    filename = file.filename
+    filename = Path(file.filename or "").name
+    if not filename:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Invalid filename."
+        )
     suffix = Path(filename).suffix.lower()
 
     # Map suffix to target folder

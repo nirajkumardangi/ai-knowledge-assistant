@@ -1,7 +1,7 @@
 import base64
 import time
 from pathlib import Path
-import fitz
+import pymupdf
 import requests
 from core.config import GEMINI_API_KEY, GEMINI_MODEL
 
@@ -57,7 +57,7 @@ def _ocr_batch_with_gemini(batch: list[tuple[int, bytes]]) -> list[str]:
 
 # Parse PDF files and return text content (with Gemini Vision OCR fallback for scanned pages).
 def read_pdf(filepath: Path) -> str:
-    doc = fitz.open(filepath)
+    doc = pymupdf.open(filepath)
     page_texts = []
     ocr_jobs = []
 
@@ -65,7 +65,7 @@ def read_pdf(filepath: Path) -> str:
         text = page.get_text().strip()
         # Trigger OCR when a page has negligible selectable text but contains embedded images
         if len(text) < 50 and page.get_images():
-            pix = page.get_pixmap(matrix=fitz.Matrix(150 / 72, 150 / 72))
+            pix = page.get_pixmap(matrix=pymupdf.Matrix(150 / 72, 150 / 72))
             ocr_jobs.append((idx, pix.tobytes("png")))
             page_texts.append(text)
         else:

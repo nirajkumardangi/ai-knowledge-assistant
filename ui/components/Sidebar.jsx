@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Plus, MessageSquare, Database, RefreshCw, AlertCircle,
+  MessageSquare, Database, RefreshCw, AlertCircle,
   Trash2, Upload, X, FileText, ChevronDown, ChevronUp,
   Video, PanelLeftClose, SquarePen
 } from 'lucide-react';

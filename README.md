@@ -124,14 +124,15 @@ ai-knowledge-assistant/
 │   └── middleware.py      # CORS and API request processing middlewares
 │
 ├── core/
-│   ├── parser_registry.py # Maps document extensions to target parser classes
+│   ├── parsers/           # Format-specific parsers (PDF w/ Gemini OCR, DOCX, MD/TXT, CSV)
 │   ├── ingest.py          # Standardizes text ingestion from raw files
 │   ├── chunker.py         # Splits documents into semantic chunks with overlaps
 │   ├── embedder.py        # Generates sentence embeddings and stores them in ChromaDB
-│   ├── retriever.py       # Queries ChromaDB for top similarity matches
+│   ├── retriever.py       # Queries ChromaDB with multi-doc balancing & source filtering
+│   ├── youtube.py         # Fetches & chunks YouTube video transcripts
 │   ├── config.py          # Central environment and file directory settings
-│   ├── exporter.py        # Document generator (Word & PDF) using ReportLab
-│   └── rag.py             # Main RAG processor (detects greetings, coordinates query steps)
+│   ├── exporter.py        # Document generator (Word & PDF) with Markdown rendering
+│   └── rag.py             # Main RAG processor (Gemini API / Ollama, greetings filter)
 │
 ├── ui/                    # Next.js Frontend Application
 │   ├── app/
@@ -167,13 +168,16 @@ ai-knowledge-assistant/
 
 ## Environment Variables Configuration
 
-Create a `.env` file in the root directory to define local server parameters:
+Create a `.env` file in the root directory (see `.env.example`):
 
 ```env
-# Ollama local connection settings
-OLLAMA_URL=http://localhost:11434
+# LLM provider: "gemini" (fast cloud API) or "ollama" (100% offline local)
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=your_gemini_api_key_here
+GEMINI_MODEL=gemini-3.5-flash-lite
 
-# LLM model specification (qwen2.5:1.5b is highly recommended for standard PCs)
+# Ollama local connection settings (used when LLM_PROVIDER=ollama)
+OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=qwen2.5:1.5b
 
 # Number of relevant chunks to feed into the prompt context

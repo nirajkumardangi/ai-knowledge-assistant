@@ -7,7 +7,7 @@ to produce grounded, cited answers to user queries.
 
 import time
 import requests
-from datetime import datetime
+from datetime import datetime, timezone
 from core.config import (
     GEMINI_API_KEY,
     GEMINI_MODEL,
@@ -104,7 +104,7 @@ def ask_question(question: str, source_filter: str | None = None) -> dict:
     start_time = time.time()
     
     # Generate unique query ID
-    query_id = datetime.utcnow().strftime("q_%Y%m%d_%H%M%S")
+    query_id = datetime.now(timezone.utc).strftime("q_%Y%m%d_%H%M%S")
     
     # 1. Retrieve relevant chunks (skip for simple greetings)
     is_cloud = LLM_PROVIDER == "gemini"
