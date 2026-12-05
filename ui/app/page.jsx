@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   HelpCircle, BookOpen, LayoutDashboard, Menu
 } from 'lucide-react';
-import { askQuestion, reindexDocuments, uploadFile } from '@/lib/api';
+import { askQuestion, reindexDocuments, uploadFile, getDocuments } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage } from '@/components/ChatMessage';
 import { Sidebar } from '@/components/Sidebar';
@@ -24,12 +24,27 @@ export default function Home() {
   // Upload states
   const [uploadStatus, setUploadStatus] = useState('idle');
   const [uploadedFile, setUploadedFile] = useState(null);
+  const [documents, setDocuments] = useState([]);
+  const [documentsLoading, setDocumentsLoading] = useState(false);
+
+  const fetchDocuments = async () => {
+    setDocumentsLoading(true);
+    try {
+      const data = await getDocuments();
+      setDocuments(data.documents || []);
+    } catch (e) {
+      console.error('Failed to fetch documents:', e);
+    } finally {
+      setDocumentsLoading(false);
+    }
+  };
   
   const chatEndRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  // Load chats from local storage on mount
+  // Load chats from local storage and fetch documents on mount
   useEffect(() => {
+    fetchDocuments();
     const saved = localStorage.getItem('knowledge_assistant_chats');
     if (saved) {
       try {
@@ -168,6 +183,7 @@ export default function Home() {
       if (res.status === 'success') {
         setIndexStatus('success');
         setIndexCount(res.total_chunks);
+        fetchDocuments();
         setTimeout(() => setIndexStatus('idle'), 4000);
       } else {
         setIndexStatus('error');
@@ -187,6 +203,7 @@ export default function Home() {
     try {
       await uploadFile(file);
       setUploadStatus('success');
+      fetchDocuments();
     } catch (err) {
       console.error('File upload failed:', err);
       setUploadStatus('error');
@@ -218,6 +235,9 @@ export default function Home() {
         indexStatus={indexStatus}
         indexCount={indexCount}
         handleReindex={handleReindex}
+        documents={documents}
+        documentsLoading={documentsLoading}
+        refreshDocuments={fetchDocuments}
         sidebarOpen={sidebarOpen}
         setSidebarOpen={setSidebarOpen}
       />

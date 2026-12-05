@@ -48,19 +48,26 @@ const CodeBlock = ({ language, code }) => {
 
 const formatInlineText = (text) => {
   if (!text) return '';
-  
-  // Parse **bold** and `inline code`
-  const parts = text.split(/(\*\*.*?\*\*|`.*?`)/g);
-  
+
+  // Parse **bold**, *italic*, and `inline code`
+  const parts = text.split(/(\*\*.*?\*\*|\*[^*]+?\*|`.*?`)/g);
+
   return parts.map((part, idx) => {
-    if (part.startsWith('**') && part.endsWith('**')) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
       return (
         <strong key={idx} className="font-semibold text-slate-50">
           {part.slice(2, -2)}
         </strong>
       );
     }
-    if (part.startsWith('`') && part.endsWith('`')) {
+    if (part.startsWith('*') && part.endsWith('*') && part.length > 2) {
+      return (
+        <em key={idx} className="italic text-slate-200">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    if (part.startsWith('`') && part.endsWith('`') && part.length > 2) {
       return (
         <code key={idx} className="px-1.5 py-0.5 rounded bg-slate-950 border border-slate-800/80 text-blue-400 font-mono text-xs font-medium">
           {part.slice(1, -1)}
@@ -70,6 +77,17 @@ const formatInlineText = (text) => {
     return part;
   });
 };
+
+const parseTableRow = (line) =>
+  line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((cell) => cell.trim());
+
+const isTableSeparator = (line) =>
+  /^\|?[\s:-]+\|[\s|:-]*$/.test(line.trim());
 
 export const MarkdownRenderer = ({ content }) => {
   if (!content) return null;
@@ -83,34 +101,103 @@ export const MarkdownRenderer = ({ content }) => {
         if (part.startsWith('```') && part.endsWith('```')) {
           const lines = part.slice(3, -3).trim().split('\n');
           const firstLine = lines[0].trim();
-          
+
           const hasLanguage = /^[a-zA-Z0-9_-]+$/.test(firstLine);
           const language = hasLanguage ? firstLine : '';
           const code = hasLanguage ? lines.slice(1).join('\n') : lines.join('\n');
-          
+
           return <CodeBlock key={partIdx} language={language} code={code} />;
         }
 
         const lines = part.split('\n');
         let listItems = [];
+        let listType = null;
+        let tableLines = [];
         const renderedBlocks = [];
 
         const flushList = (key) => {
           if (listItems.length > 0) {
-            renderedBlocks.push(
-              <ul key={`list-${key}`} className="list-disc pl-5 my-2 space-y-1 text-slate-300">
-                {listItems}
-              </ul>
-            );
+            if (listType === 'ol') {
+              renderedBlocks.push(
+                <ol key={`list-${key}`} className="list-decimal pl-5 my-2 space-y-1.5 text-slate-300">
+                  {listItems}
+                </ol>
+              );
+            } else {
+              renderedBlocks.push(
+                <ul key={`list-${key}`} className="list-disc pl-5 my-2 space-y-1.5 text-slate-300">
+                  {listItems}
+                </ul>
+              );
+            }
             listItems = [];
+            listType = null;
           }
+        };
+
+        const flushTable = (key) => {
+          if (tableLines.length >= 2 && isTableSeparator(tableLines[1])) {
+            const headers = parseTableRow(tableLines[0]);
+            const rows = tableLines.slice(2).map(parseTableRow);
+            renderedBlocks.push(
+              <div key={`table-${key}`} className="my-3 overflow-x-auto rounded-lg border border-slate-800">
+                <table className="w-full text-left text-xs border-collapse">
+                  <thead className="bg-slate-950/80 text-slate-200 border-b border-slate-800">
+                    <tr>
+                      {headers.map((h, i) => (
+                        <th key={i} className="px-3 py-2 font-semibold whitespace-nowrap">
+                          {formatInlineText(h)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {rows.map((row, rIdx) => (
+                      <tr key={rIdx} className="hover:bg-slate-800/30">
+                        {headers.map((_, cIdx) => (
+                          <td key={cIdx} className="px-3 py-2 text-slate-300">
+                            {formatInlineText(row[cIdx] || '')}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
+          } else {
+            tableLines.forEach((tl, idx) => {
+              renderedBlocks.push(
+                <p key={`tbl-fallback-${key}-${idx}`} className="mb-2 text-slate-300 text-sm leading-relaxed">
+                  {formatInlineText(tl)}
+                </p>
+              );
+            });
+          }
+          tableLines = [];
         };
 
         lines.forEach((line, lineIdx) => {
           const trimmed = line.trim();
-          
+          const leadingSpaces = line.match(/^(\s*)/)[1].length;
+          const indentLevel = Math.min(Math.floor(leadingSpaces / 2), 3);
+
+          // Markdown table rows
+          if (trimmed.startsWith('|') && trimmed.includes('|', 1)) {
+            flushList(lineIdx);
+            tableLines.push(line);
+            return;
+          } else if (tableLines.length > 0) {
+            flushTable(lineIdx);
+          }
+
+          // Horizontal rule
+          if (/^([-*_]){3,}$/.test(trimmed)) {
+            flushList(lineIdx);
+            renderedBlocks.push(<hr key={lineIdx} className="my-3 border-slate-800" />);
+          }
           // Headings
-          if (trimmed.startsWith('# ')) {
+          else if (trimmed.startsWith('# ')) {
             flushList(lineIdx);
             renderedBlocks.push(
               <h1 key={lineIdx} className="text-base font-bold text-slate-50 mt-4 mb-2 tracking-tight">
@@ -132,24 +219,46 @@ export const MarkdownRenderer = ({ content }) => {
               </h3>
             );
           }
+          // Blockquote
+          else if (trimmed.startsWith('> ')) {
+            flushList(lineIdx);
+            renderedBlocks.push(
+              <blockquote key={lineIdx} className="border-l-2 border-blue-500/50 pl-3 my-2 text-slate-400 italic text-sm">
+                {formatInlineText(trimmed.slice(2))}
+              </blockquote>
+            );
+          }
           // Bullet list items
           else if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+            if (listType && listType !== 'ul') {
+              flushList(lineIdx);
+            }
+            listType = 'ul';
             listItems.push(
-              <li key={lineIdx} className="leading-relaxed text-sm">
+              <li
+                key={lineIdx}
+                style={indentLevel > 0 ? { marginLeft: `${indentLevel * 16}px`, listStyleType: 'circle' } : undefined}
+                className="leading-relaxed text-sm"
+              >
                 {formatInlineText(trimmed.slice(2))}
               </li>
             );
           }
           // Numbered list items
           else if (/^\d+\.\s/.test(trimmed)) {
-            flushList(lineIdx);
+            if (listType && listType !== 'ol') {
+              flushList(lineIdx);
+            }
+            listType = 'ol';
             const textVal = trimmed.replace(/^\d+\.\s/, '');
-            renderedBlocks.push(
-              <ol key={lineIdx} className="list-decimal pl-5 my-2 space-y-1 text-slate-300">
-                <li className="leading-relaxed text-sm">
-                  {formatInlineText(textVal)}
-                </li>
-              </ol>
+            listItems.push(
+              <li
+                key={lineIdx}
+                style={indentLevel > 0 ? { marginLeft: `${indentLevel * 16}px` } : undefined}
+                className="leading-relaxed text-sm"
+              >
+                {formatInlineText(textVal)}
+              </li>
             );
           }
           // Standard text paragraphs
@@ -168,6 +277,7 @@ export const MarkdownRenderer = ({ content }) => {
         });
 
         flushList('final');
+        if (tableLines.length > 0) flushTable('final');
 
         return <div key={partIdx}>{renderedBlocks}</div>;
       })}

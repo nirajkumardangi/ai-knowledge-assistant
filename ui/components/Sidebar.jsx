@@ -1,9 +1,9 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Plus, MessageSquare, Database, RefreshCw, Server, AlertCircle, 
-  Trash2, Sparkles, Upload, X
+  Trash2, Sparkles, Upload, X, FileText, ChevronDown, ChevronUp
 } from 'lucide-react';
 
 export const Sidebar = ({
@@ -19,9 +19,19 @@ export const Sidebar = ({
   indexStatus,
   indexCount,
   handleReindex,
+  documents = [],
+  documentsLoading = false,
+  refreshDocuments,
   sidebarOpen,
   setSidebarOpen
 }) => {
+  const [docsOpen, setDocsOpen] = useState(false);
+
+  const formatFileSize = (bytes) => {
+    if (bytes < 1024) return `${bytes} B`;
+    if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  };
   return (
     <>
       {/* Mobile Backdrop Overlay */}
@@ -83,27 +93,34 @@ export const Sidebar = ({
           </div>
         ) : (
           savedChats.map(chat => (
-            <button
+            <div
               key={chat.id}
-              onClick={() => {
-                handleSelectChat(chat.id);
-                setSidebarOpen(false);
-              }}
-              className={`w-full flex items-center justify-between text-left px-3 py-2.5 rounded-lg text-xs transition-all group ${
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-xs transition-all group ${
                 activeChatId === chat.id 
                   ? 'bg-slate-800 text-slate-100 border border-slate-700/50' 
                   : 'text-slate-400 hover:bg-slate-900/60 hover:text-slate-200'
               }`}
             >
-              <div className="flex items-center gap-2.5 truncate max-w-[85%]">
+              <button
+                type="button"
+                onClick={() => {
+                  handleSelectChat(chat.id);
+                  setSidebarOpen(false);
+                }}
+                className="flex-1 flex items-center gap-2.5 text-left truncate min-w-0"
+              >
                 <MessageSquare className="w-3.5 h-3.5 text-blue-500/80 flex-shrink-0" />
                 <span className="truncate">{chat.title}</span>
-              </div>
-              <Trash2
+              </button>
+              <button
+                type="button"
+                aria-label="Delete conversation"
                 onClick={(e) => handleDeleteChat(chat.id, e)}
-                className="w-3.5 h-3.5 text-slate-500 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100 flex-shrink-0"
-              />
-            </button>
+                className="p-0.5 text-slate-500 hover:text-red-400 transition-all opacity-0 group-hover:opacity-100 focus:opacity-100 flex-shrink-0"
+              >
+                <Trash2 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           ))
         )}
       </div>
@@ -131,7 +148,7 @@ export const Sidebar = ({
           <button
             onClick={() => fileInputRef.current?.click()}
             disabled={uploadStatus === 'running'}
-            className="w-full flex items-center justify-center gap-2 py-1.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-750 border border-slate-700/60 disabled:opacity-50 text-slate-300"
+            className="w-full flex items-center justify-center gap-2 py-1.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 border border-slate-700/60 disabled:opacity-50 text-slate-300"
           >
             {uploadStatus === 'running' ? (
               <>
@@ -179,7 +196,7 @@ export const Sidebar = ({
           <button
             onClick={handleReindex}
             disabled={indexStatus === 'running'}
-            className="w-full flex items-center justify-center gap-2 py-1.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-750 border border-slate-700/60 disabled:opacity-50 text-slate-300"
+            className="w-full flex items-center justify-center gap-2 py-1.5 text-[11px] font-medium rounded bg-slate-800 hover:bg-slate-700 border border-slate-700/60 disabled:opacity-50 text-slate-300"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${indexStatus === 'running' ? 'animate-spin text-blue-400' : ''}`} />
             {indexStatus === 'running' ? 'Reindexing...' : 'Sync Documents'}
@@ -198,6 +215,60 @@ export const Sidebar = ({
               <span>Sync failed. Check terminal logs.</span>
             </div>
           )}
+
+          {/* Uploaded Documents Collapsible List */}
+          <div className="mt-2.5 pt-2.5 border-t border-slate-900/80">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !docsOpen;
+                setDocsOpen(next);
+                if (next && refreshDocuments) refreshDocuments();
+              }}
+              className="w-full flex items-center justify-between text-[11px] text-slate-400 hover:text-slate-200 transition-colors"
+            >
+              <span className="flex items-center gap-1.5">
+                <FileText className="w-3 h-3 text-blue-400" />
+                <span>Uploaded Documents ({documents.length})</span>
+              </span>
+              {docsOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            {docsOpen && (
+              <div className="mt-2 max-h-36 overflow-y-auto space-y-1.5 pr-1">
+                {documentsLoading && documents.length === 0 ? (
+                  <p className="text-[10px] text-slate-500 italic">Loading documents...</p>
+                ) : documents.length === 0 ? (
+                  <p className="text-[10px] text-slate-500 italic">No documents uploaded yet.</p>
+                ) : (
+                  documents.map((doc) => (
+                    <div
+                      key={`${doc.type}/${doc.name}`}
+                      className="flex items-center justify-between gap-2 px-2 py-1.5 rounded bg-slate-900/70 border border-slate-800/60 text-[10px]"
+                    >
+                      <div className="min-w-0 flex-1">
+                        <p className="text-slate-200 truncate font-medium" title={doc.name}>
+                          {doc.name}
+                        </p>
+                        <p className="text-slate-500 uppercase">
+                          {doc.type} · {formatFileSize(doc.size_bytes)}
+                        </p>
+                      </div>
+                      <span
+                        className={`px-1.5 py-0.5 rounded text-[9px] font-medium flex-shrink-0 ${
+                          doc.indexed
+                            ? 'bg-emerald-500/15 text-emerald-400 border border-emerald-500/20'
+                            : 'bg-amber-500/15 text-amber-400 border border-amber-500/20'
+                        }`}
+                      >
+                        {doc.indexed ? 'Indexed' : 'Pending'}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* Connection Status indicator */}

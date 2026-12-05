@@ -19,6 +19,11 @@ export const reindexDocuments = async () => {
   return response.data;
 };
 
+export const getDocuments = async () => {
+  const response = await client.get('/documents');
+  return response.data;
+};
+
 export const uploadFile = async (file) => {
   const formData = new FormData();
   formData.append('file', file);
