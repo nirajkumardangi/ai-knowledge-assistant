@@ -1,10 +1,10 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { 
-  HelpCircle, BookOpen, LayoutDashboard, Menu
+import {
+  Menu, Video, X, PanelLeftOpen, Sparkles, SquarePen
 } from 'lucide-react';
-import { askQuestion, reindexDocuments, uploadFile, getDocuments } from '@/lib/api';
+import { askQuestion, reindexDocuments, uploadFile, getDocuments, ingestYoutubeVideo } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage } from '@/components/ChatMessage';
 import { Sidebar } from '@/components/Sidebar';
@@ -15,7 +15,9 @@ export default function Home() {
   const [messages, setMessages] = useState([]);
   const [inputVal, setInputVal] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
+  const [sidebarWidth, setSidebarWidth] = useState(280);
   
   // Reindexing state
   const [indexStatus, setIndexStatus] = useState('idle');
@@ -26,6 +28,12 @@ export default function Home() {
   const [uploadedFile, setUploadedFile] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
+
+  // YouTube video chat states
+  const [youtubeUrl, setYoutubeUrl] = useState('');
+  const [youtubeStatus, setYoutubeStatus] = useState('idle');
+  const [youtubeError, setYoutubeError] = useState('');
+  const [activeYoutube, setActiveYoutube] = useState(null);
 
   const fetchDocuments = async () => {
     setDocumentsLoading(true);
@@ -58,7 +66,17 @@ export default function Home() {
         console.error('Failed to parse saved chats:', e);
       }
     }
+    const savedWidth = localStorage.getItem('knowledge_assistant_sidebar_width');
+    if (savedWidth) {
+      const w = parseInt(savedWidth, 10);
+      if (!Number.isNaN(w)) setSidebarWidth(Math.min(480, Math.max(220, w)));
+    }
   }, []);
+
+  const handleSetSidebarWidth = (w) => {
+    setSidebarWidth(w);
+    localStorage.setItem('knowledge_assistant_sidebar_width', String(w));
+  };
 
   // Save chats to local storage whenever they change
   const saveChatsToStorage = (updatedChats) => {
@@ -99,20 +117,29 @@ export default function Home() {
     }
   };
 
-  const handleSubmit = async () => {
-    const trimmedInput = inputVal.trim();
+  const handleSubmit = async (overrideText = null, replaceFromMessageId = null) => {
+    const rawText = typeof overrideText === 'string' ? overrideText : inputVal;
+    const trimmedInput = rawText.trim();
     if (!trimmedInput || isLoading) return;
 
-    const userMsgId = `user_${Date.now()}`;
+    let baseMessages = messages;
+    if (replaceFromMessageId) {
+      const idx = messages.findIndex(m => m.id === replaceFromMessageId);
+      if (idx !== -1) {
+        baseMessages = messages.slice(0, idx);
+      }
+    }
+
+    const userMsgId = replaceFromMessageId || `user_${Date.now()}`;
     const userMsg = {
       id: userMsgId,
       sender: 'user',
       text: trimmedInput
     };
 
-    const newMessages = [...messages, userMsg];
+    const newMessages = [...baseMessages, userMsg];
     setMessages(newMessages);
-    setInputVal('');
+    if (!overrideText) setInputVal('');
     setIsLoading(true);
 
     // Update active chat title or save new chat
@@ -140,7 +167,7 @@ export default function Home() {
 
     // Call API
     try {
-      const result = await askQuestion(trimmedInput);
+      const result = await askQuestion(trimmedInput, activeYoutube?.source || null);
       
       const assistantMsg = {
         id: `assistant_${Date.now()}`,
@@ -212,6 +239,40 @@ export default function Home() {
     }
   };
 
+  const handleLoadYoutube = async () => {
+    const url = youtubeUrl.trim();
+    if (!url || youtubeStatus === 'running') return;
+
+    setYoutubeStatus('running');
+    setYoutubeError('');
+    try {
+      const res = await ingestYoutubeVideo(url);
+      setActiveYoutube({
+        videoId: res.video_id,
+        source: res.source,
+        chunksAdded: res.chunks_added,
+      });
+      setYoutubeStatus('success');
+      setYoutubeUrl('');
+      fetchDocuments();
+    } catch (err) {
+      console.error('YouTube transcript load failed:', err);
+      const msg = err?.response?.data?.detail || 'Failed to load YouTube transcript.';
+      setYoutubeError(msg);
+      setYoutubeStatus('error');
+    }
+  };
+
+  const handleClearYoutube = () => {
+    setActiveYoutube(null);
+    setYoutubeStatus('idle');
+    setYoutubeError('');
+  };
+
+  const handleEditQuestion = (messageId, newText) => {
+    handleSubmit(newText, messageId);
+  };
+
   const sampleQuestions = [
     "What is the leave policy?",
     "How to deploy to production?",
@@ -220,7 +281,7 @@ export default function Home() {
   ];
 
   return (
-    <div className="flex h-screen bg-slate-950 text-slate-100 overflow-hidden font-sans">
+    <div className="flex h-screen bg-[#212121] text-[#ececec] overflow-hidden font-sans">
       
       <Sidebar 
         savedChats={savedChats}
@@ -238,56 +299,107 @@ export default function Home() {
         documents={documents}
         documentsLoading={documentsLoading}
         refreshDocuments={fetchDocuments}
-        sidebarOpen={sidebarOpen}
-        setSidebarOpen={setSidebarOpen}
+        youtubeUrl={youtubeUrl}
+        setYoutubeUrl={setYoutubeUrl}
+        youtubeStatus={youtubeStatus}
+        youtubeError={youtubeError}
+        activeYoutube={activeYoutube}
+        handleLoadYoutube={handleLoadYoutube}
+        handleClearYoutube={handleClearYoutube}
+        mobileOpen={mobileSidebarOpen}
+        setMobileOpen={setMobileSidebarOpen}
+        desktopOpen={desktopSidebarOpen}
+        setDesktopOpen={setDesktopSidebarOpen}
+        sidebarWidth={sidebarWidth}
+        setSidebarWidth={handleSetSidebarWidth}
       />
 
-      {/* 2. Main Chat Workspace */}
-      <main className="flex-1 flex flex-col justify-between bg-slate-950 relative">
+      {/* 2. Main ChatGPT-style Workspace */}
+      <main className="flex-1 flex flex-col justify-between bg-[#212121] relative min-w-0">
         
-        {/* Top Header bar */}
-        <header className="h-14 border-b border-slate-900 flex items-center px-4 md:px-6 bg-slate-950/80 backdrop-blur-md z-10 gap-3">
-          <button 
-            onClick={() => setSidebarOpen(true)}
-            className="md:hidden p-1.5 rounded-lg border border-slate-800 bg-slate-900/50 hover:bg-slate-900 text-slate-300 active:scale-95 transition-all"
-          >
-            <Menu className="w-4 h-4" />
-          </button>
-          
+        {/* Minimal Top Header */}
+        <header className="h-14 flex items-center justify-between px-4 bg-[#212121] z-10">
           <div className="flex items-center gap-2">
-            <BookOpen className="w-4 h-4 text-blue-500" />
-            <span className="text-xs font-semibold text-slate-300">Grounding Source: data/raw/</span>
+            <button
+              type="button"
+              onClick={() => setMobileSidebarOpen(true)}
+              title="Open sidebar"
+              className="md:hidden p-2 rounded-lg text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#2f2f2f] transition-colors"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+
+            {!desktopSidebarOpen && (
+              <>
+                <button
+                  type="button"
+                  onClick={() => setDesktopSidebarOpen(true)}
+                  title="Show sidebar"
+                  className="hidden md:flex p-2 rounded-lg text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#2f2f2f] transition-colors"
+                >
+                  <PanelLeftOpen className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={handleNewChat}
+                  title="New chat"
+                  className="hidden md:flex p-2 rounded-lg text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#2f2f2f] transition-colors"
+                >
+                  <SquarePen className="w-4 h-4" />
+                </button>
+              </>
+            )}
+
+            {activeYoutube ? (
+              <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-rose-500/15 border border-rose-500/30">
+                <Video className="w-3.5 h-3.5 text-rose-400" />
+                <span className="text-xs font-medium text-rose-200">
+                  YouTube: {activeYoutube.videoId}
+                </span>
+                <button
+                  type="button"
+                  onClick={handleClearYoutube}
+                  title="Switch back to all documents"
+                  className="text-rose-300 hover:text-white ml-0.5"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : (
+              <span className="text-sm font-semibold text-[#ececec] px-2">
+                Knowledge Assistant
+              </span>
+            )}
           </div>
         </header>
 
         {/* Message Space */}
-        <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
+        <div className="flex-1 overflow-y-auto px-4 md:px-6 py-4">
           {messages.length === 0 ? (
             
-            /* Suggestions Hub / Landing page */
-            <div className="h-full flex flex-col justify-center items-center max-w-2xl mx-auto space-y-8 animate-fade-in">
+            /* ChatGPT-style Welcome Hub */
+            <div className="h-full flex flex-col justify-center items-center max-w-2xl mx-auto space-y-6 animate-fade-in">
               <div className="text-center space-y-2">
-                <div className="w-12 h-12 rounded-2xl bg-blue-600/10 border border-blue-500/20 flex items-center justify-center mx-auto shadow-inner">
-                  <LayoutDashboard className="w-6 h-6 text-blue-500" />
+                <div className="w-11 h-11 rounded-full bg-[#2f2f2f] border border-white/10 flex items-center justify-center mx-auto">
+                  <Sparkles className="w-5 h-5 text-[#ececec]" />
                 </div>
-                <h1 className="text-2xl font-bold text-slate-100 tracking-tight mt-4">
-                  Internal Knowledge Assistant
+                <h1 className="text-2xl font-semibold text-[#ececec] tracking-tight mt-3">
+                  What can I help with?
                 </h1>
-                <p className="text-slate-400 text-xs max-w-md mx-auto leading-relaxed">
-                  Query HR procedures, engineer wikis, deployment steps, and project specifications. Answers are grounded in document embeddings database.
+                <p className="text-[#9b9b9b] text-xs max-w-md mx-auto">
+                  Ask anything from your uploaded documents or paste a YouTube video link in the sidebar to chat with its transcript.
                 </p>
               </div>
 
-              <div className="grid grid-cols-2 gap-3 w-full">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
                 {sampleQuestions.map((q, idx) => (
                   <button
                     key={idx}
                     onClick={() => {
                       setInputVal(q);
                     }}
-                    className="p-4 rounded-xl border border-slate-900 bg-slate-900/20 hover:bg-slate-900/60 hover:border-slate-800 text-left transition-all text-xs text-slate-400 hover:text-slate-200"
+                    className="px-4 py-3 rounded-2xl border border-white/10 bg-[#2a2a2a]/60 hover:bg-[#2f2f2f] text-left transition-all text-xs text-[#d4d4d4] hover:text-white"
                   >
-                    <HelpCircle className="w-4 h-4 text-blue-500/80 mb-2" />
                     {q}
                   </button>
                 ))}
@@ -297,21 +409,25 @@ export default function Home() {
           ) : (
             
             /* Real message log */
-            <div className="max-w-3xl mx-auto space-y-6">
+            <div className="max-w-3xl mx-auto space-y-6 pb-4">
               {messages.map(msg => (
-                <ChatMessage key={msg.id} message={msg} />
+                <ChatMessage
+                  key={msg.id}
+                  message={msg}
+                  onEditQuestion={handleEditQuestion}
+                  isLoading={isLoading}
+                />
               ))}
               
               {/* Skeletons when assistant is thinking */}
               {isLoading && (
-                <div className="flex gap-4 w-full justify-start animate-pulse">
-                  <div className="flex-shrink-0 w-8 h-8 rounded-lg bg-slate-900 flex items-center justify-center">
-                    <div className="w-4 h-4 bg-slate-800 rounded-full" />
+                <div className="flex gap-3.5 w-full justify-start animate-pulse">
+                  <div className="flex-shrink-0 w-8 h-8 rounded-full bg-[#2f2f2f] border border-white/10 flex items-center justify-center">
+                    <Sparkles className="w-4 h-4 text-[#8e8e8e]" />
                   </div>
-                  <div className="max-w-[70%] flex flex-col gap-2">
-                    <div className="h-4 w-60 bg-slate-900 rounded-md" />
-                    <div className="h-4 w-40 bg-slate-900 rounded-md" />
-                    <div className="h-16 w-80 bg-slate-900 rounded-lg mt-2" />
+                  <div className="flex-1 flex flex-col gap-2 pt-1.5">
+                    <div className="h-3.5 w-60 bg-[#2f2f2f] rounded-md" />
+                    <div className="h-3.5 w-40 bg-[#2f2f2f] rounded-md" />
                   </div>
                 </div>
               )}
@@ -323,7 +439,7 @@ export default function Home() {
         </div>
 
         {/* Sticky Input container */}
-        <footer className="p-6 bg-gradient-to-t from-slate-950 via-slate-950 to-transparent border-t border-slate-900/20">
+        <footer className="px-4 pb-4 pt-2 bg-[#212121]">
           <div className="max-w-3xl mx-auto space-y-2">
             <ChatInput
               value={inputVal}
@@ -331,8 +447,8 @@ export default function Home() {
               onSubmit={handleSubmit}
               isLoading={isLoading}
             />
-            <p className="text-[10px] text-slate-600 text-center">
-              Answers are retrieved solely from document sources index and compiled using local LLM synthesis.
+            <p className="text-[11px] text-[#8e8e8e] text-center">
+              Knowledge Assistant can make mistakes. Verify important details from cited sources.
             </p>
           </div>
         </footer>

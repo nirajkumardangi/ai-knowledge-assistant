@@ -39,11 +39,11 @@ export const ExportButtons = ({ queryId }) => {
   };
 
   return (
-    <div className="flex flex-wrap gap-2 mt-3">
+    <div className="flex flex-wrap gap-1.5">
       <button
         onClick={handleExportWord}
         disabled={exportingWord || wordDone}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-all disabled:opacity-50"
+        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/10 bg-[#2f2f2f]/80 text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#3a3a3a] transition-all disabled:opacity-50"
       >
         {exportingWord ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -52,13 +52,13 @@ export const ExportButtons = ({ queryId }) => {
         ) : (
           <FileDown className="w-3.5 h-3.5 text-blue-400" />
         )}
-        <span>Export to Word</span>
+        <span>Word</span>
       </button>
 
       <button
         onClick={handleExportPdf}
         disabled={exportingPdf || pdfDone}
-        className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-slate-700 bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-all disabled:opacity-50"
+        className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/10 bg-[#2f2f2f]/80 text-[#b4b4b4] hover:text-[#ececec] hover:bg-[#3a3a3a] transition-all disabled:opacity-50"
       >
         {exportingPdf ? (
           <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -67,7 +67,7 @@ export const ExportButtons = ({ queryId }) => {
         ) : (
           <FileDown className="w-3.5 h-3.5 text-emerald-400" />
         )}
-        <span>Export to PDF</span>
+        <span>PDF</span>
       </button>
     </div>
   );

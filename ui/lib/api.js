@@ -9,8 +9,14 @@ const client = axios.create({
   },
 });
 
-export const askQuestion = async (question) => {
-  const response = await client.post('/ask', { question });
+export const askQuestion = async (question, sourceFilter = null) => {
+  const payload = sourceFilter ? { question, source_filter: sourceFilter } : { question };
+  const response = await client.post('/ask', payload);
+  return response.data;
+};
+
+export const ingestYoutubeVideo = async (url) => {
+  const response = await client.post('/youtube', { url });
   return response.data;
 };
 

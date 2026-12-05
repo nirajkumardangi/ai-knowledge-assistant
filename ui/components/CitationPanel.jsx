@@ -24,20 +24,20 @@ export const CitationPanel = ({ citations }) => {
   };
 
   return (
-    <div className="mt-3 border border-slate-800 rounded-lg bg-slate-900/50 overflow-hidden">
+    <div className="mt-3 border border-white/10 rounded-xl bg-[#2a2a2a]/70 overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3 py-2 text-xs font-medium text-slate-400 hover:text-slate-200 transition-all bg-slate-900/80"
+        className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-[#b4b4b4] hover:text-[#ececec] transition-all bg-[#2f2f2f]/60"
       >
         <span className="flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5 text-blue-400" />
+          <FileText className="w-3.5 h-3.5 text-emerald-400" />
           <span>Sources cited ({citations.length})</span>
         </span>
         {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
       </button>
 
       {isOpen && (
-        <div className="p-3 space-y-2.5 max-h-60 overflow-y-auto border-t border-slate-800/60 divide-y divide-slate-800/40">
+        <div className="p-3 space-y-2.5 max-h-60 overflow-y-auto border-t border-white/10 divide-y divide-white/10">
           {citations.map((citation, index) => {
             const percentage = Math.round(citation.score * 100);
             return (
@@ -46,7 +46,7 @@ export const CitationPanel = ({ citations }) => {
                 className={`text-xs flex flex-col gap-1.5 ${index > 0 ? 'pt-2.5' : ''}`}
               >
                 <div className="flex items-center justify-between">
-                  <span className="font-semibold text-slate-300 truncate max-w-[70%]" title={citation.source}>
+                  <span className="font-semibold text-[#ececec] truncate max-w-[70%]" title={citation.source}>
                     {citation.source}
                   </span>
                   <span className={`font-mono text-[10px] ${getScoreTextClass(citation.score)} flex items-center`}>
@@ -55,14 +55,14 @@ export const CitationPanel = ({ citations }) => {
                 </div>
                 
                 {/* Score Progress Bar */}
-                <div className="w-full h-1 bg-slate-800 rounded-full overflow-hidden">
+                <div className="w-full h-1 bg-white/10 rounded-full overflow-hidden">
                   <div
                     className={`h-full ${getScoreColorClass(citation.score)} transition-all duration-500`}
                     style={{ width: `${percentage}%` }}
                   />
                 </div>
                 
-                <span className="text-[10px] text-slate-500 font-mono">
+                <span className="text-[10px] text-[#8e8e8e] font-mono">
                   Chunk: {citation.chunk_id}
                 </span>
               </div>
