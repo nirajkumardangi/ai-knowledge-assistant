@@ -341,19 +341,23 @@ export const Sidebar = ({
                             }
                           }}
                           title={`Click to scope chat to ${doc.display_name || doc.name}`}
-                          className="min-w-0 flex-1 text-left"
+                          className="min-w-0 flex-1 flex items-center gap-2 text-left"
                         >
-                          <p className="truncate font-medium text-zinc-200">
-                            {doc.display_name || doc.name}
-                          </p>
-                          <p className="text-zinc-500 uppercase text-[9px] tabular-nums flex items-center gap-1.5">
+                          <span className="flex-shrink-0">
                             {doc.indexed ? (
-                              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400 flex-shrink-0" />
+                              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                             ) : (
-                              <Clock className="w-2.5 h-2.5 text-amber-400 flex-shrink-0" />
+                              <Clock className="w-3.5 h-3.5 text-amber-400" />
                             )}
-                            <span>{doc.type} · {formatFileSize(doc.size_bytes)}</span>
-                          </p>
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate font-medium text-zinc-200">
+                              {doc.display_name || doc.name}
+                            </span>
+                            <span className="block text-zinc-500 uppercase text-[9px] tabular-nums">
+                              {doc.type} · {formatFileSize(doc.size_bytes)}
+                            </span>
+                          </span>
                         </button>
                         {handleDeleteDocument && (
                           <button
