@@ -19,20 +19,21 @@ from api.models import (
     YouTubeResponse,
     DeleteDocumentResponse,
 )
-from core.config import PROJECT_ROOT
+from core.config import ALLOWED_ORIGINS, LLM_PROVIDER, PROJECT_ROOT
 from core.rag import ask_question
 
 app = FastAPI(
     title="AI Knowledge Assistant API",
-    description="Backend API for local RAG internal knowledge assistant.",
-    version="1.0.0"
+    description="Backend API for RAG internal knowledge assistant.",
+    version="1.1.0"
 )
 
-# Enable CORS for frontend integration
+# Enable CORS for configured frontend origins
+allow_all_origins = "*" in ALLOWED_ORIGINS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
+    allow_origins=ALLOWED_ORIGINS,
+    allow_credentials=not allow_all_origins,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -61,6 +62,19 @@ def get_query_log(query_id: str) -> dict | None:
         print(f"[API ERROR] Failed to read query log file: {e}")
         
     return None
+
+
+@app.get("/health", status_code=status.HTTP_200_OK)
+def health_check():
+    # Production health check endpoint.
+    from core.embedder import get_indexed_sources
+
+    _, total_chunks = get_indexed_sources()
+    return {
+        "status": "ok",
+        "llm_provider": LLM_PROVIDER,
+        "indexed_chunks": total_chunks,
+    }
 
 
 @app.post("/ask", response_model=AskResponse, status_code=status.HTTP_200_OK)

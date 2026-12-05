@@ -35,7 +35,9 @@ Instead of searching through dozens of PDFs, Word files, Markdown notes, CSV she
   - **Ollama (`qwen2.5:1.5b`):** 100% offline local mode — switchable anytime via `LLM_PROVIDER=ollama` in `.env`.
 - **Hybrid Multilingual Search:** Uses local vector embeddings (`BAAI/bge-small-en-v1.5`) **plus** smart keyword expansion & substring search (`$contains`) so English questions can accurately find answers even inside **Hindi (Devanagari)** YouTube transcripts.
 - **Balanced Multi-Document Retrieval:** Caps chunks per source (`max_per_source=5`) during global search so one large PDF does not crowd out smaller documents.
-- **Smart Greetings Filter:** Casual greetings (`"hi"`, `"hello"`, `"good morning"`) skip vector database search completely for instant replies without unnecessary citations.
+- **English-Only Grounded Answers:** Automatically answers in clear, natural English regardless of the language of the source document or the user's question.
+- **Scoped Document Chat:** Click any uploaded document or YouTube video in the **Sources** list to scope chat strictly to that single source, or switch back to all sources anytime.
+- **Document Management:** Upload, incrementally sync, inspect status, and delete documents directly from the UI (`DELETE /documents` removes raw files, cached chunks, and vector embeddings).
 
 ### ChatGPT-Style UI & Productivity Features
 - **ChatGPT-Style Dark Interface:** Clean `#171717` sidebar, `#212121` chat canvas, `#2F2F2F` user message pills, and a floating rounded-3xl input box.
@@ -153,9 +155,11 @@ ai-knowledge-assistant/
 
 | Method | Endpoint | Request | Response |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/health` | — | `{ "status": "ok", "llm_provider", "indexed_chunks" }` |
 | `POST` | `/ask` | `{ "question": "...", "source_filter": null }` | `{ "answer", "citations", "latency_ms", "query_id" }` |
-| `GET` | `/documents` | — | `{ "documents": [{ "name", "type", "size_bytes", "indexed" }] }` |
-| `POST` | `/youtube` | `{ "url": "https://youtu.be/..." }` | `{ "status", "video_id", "source", "chunks_added", "total_chunks" }` |
+| `GET` | `/documents` | — | `{ "documents": [{ "name", "display_name", "type", "size_bytes", "indexed" }] }` |
+| `DELETE` | `/documents` | Query param `?filename=...` | `{ "status": "success", "filename", "total_chunks" }` |
+| `POST` | `/youtube` | `{ "url": "https://youtu.be/..." }` | `{ "status", "video_id", "title", "source", "chunks_added", "total_chunks" }` |
 | `POST` | `/upload` | Multipart form-data `file` | `{ "status": "success", "filename", "type" }` |
 | `POST` | `/reindex` | — | `{ "status": "success", "total_chunks" }` |
 | `GET` | `/export/word` | Query param `?query_id=...` | Binary `.docx` file stream |
@@ -202,6 +206,14 @@ npm install
 npm run dev
 ```
 - Open `http://localhost:3000` in your browser.
+
+### Production Deployment (Docker Compose)
+Ensure `.env` is configured (with `GEMINI_API_KEY` and `ALLOWED_ORIGINS`), then run:
+```powershell
+docker compose up -d --build
+```
+- Backend: `http://localhost:8000` (health check at `/health`)
+- Frontend: `http://localhost:3000` (built with `npm run build` and served with `npm run start`)
 
 ---
 

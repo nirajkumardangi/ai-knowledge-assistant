@@ -21,6 +21,13 @@ CHROMA_DIR = PROJECT_ROOT / "data" / "vectorstore"
 COLLECTION_NAME = "knowledge_base"
 EMBEDDING_MODEL = "BAAI/bge-small-en-v1.5"
 
+# API / CORS configuration
+ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in os.getenv("ALLOWED_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000").split(",")
+    if origin.strip()
+]
+
 # LLM provider configuration ("gemini" or "ollama")
 LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama").strip().lower()
 
