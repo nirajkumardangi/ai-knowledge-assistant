@@ -100,10 +100,10 @@ export const Sidebar = ({
         <div className="p-3 space-y-2.5 border-b border-white/[0.06]">
           <div className="flex items-center justify-between px-1">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-6 h-6 rounded-md bg-zinc-100 text-zinc-950 flex items-center justify-center flex-shrink-0">
+              <div className="w-6 h-6 rounded-lg bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 text-white flex items-center justify-center flex-shrink-0 shadow-md shadow-indigo-500/25">
                 <Layers className="w-3.5 h-3.5" />
               </div>
-              <span className="text-xs font-semibold tracking-tight text-zinc-100 truncate">
+              <span className="text-xs font-semibold tracking-tight bg-gradient-to-r from-zinc-100 to-zinc-400 bg-clip-text text-transparent truncate">
                 Knowledge Base
               </span>
             </div>
@@ -133,10 +133,10 @@ export const Sidebar = ({
               handleNewChat();
               setMobileOpen(false);
             }}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.07] text-xs font-medium text-zinc-200 transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-lg bg-gradient-to-r from-indigo-500/15 via-violet-500/10 to-transparent hover:from-indigo-500/25 hover:via-violet-500/15 border border-indigo-500/25 text-xs font-medium text-zinc-100 transition-all"
           >
             <span>New conversation</span>
-            <SquarePen className="w-3.5 h-3.5 text-zinc-400" />
+            <SquarePen className="w-3.5 h-3.5 text-indigo-400" />
           </button>
         </div>
 
@@ -167,7 +167,7 @@ export const Sidebar = ({
                   }}
                   className="flex-1 flex items-center gap-2 text-left truncate min-w-0"
                 >
-                  <MessageSquare className="w-3.5 h-3.5 flex-shrink-0 text-zinc-500" />
+                  <MessageSquare className={`w-3.5 h-3.5 flex-shrink-0 ${activeChatId === chat.id ? 'text-indigo-400' : 'text-zinc-500'}`} />
                   <span className="truncate">{chat.title}</span>
                 </button>
                 <button
@@ -198,7 +198,7 @@ export const Sidebar = ({
                   : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
-              <FolderOpen className="w-3 h-3" />
+              <FolderOpen className="w-3 h-3 text-amber-400" />
               <span>Sources ({documents.length})</span>
             </button>
             <button
@@ -210,7 +210,7 @@ export const Sidebar = ({
                   : 'text-zinc-500 hover:text-zinc-300'
               }`}
             >
-              <Video className="w-3 h-3" />
+              <Video className="w-3 h-3 text-rose-400" />
               <span>YouTube</span>
             </button>
           </div>
@@ -235,7 +235,7 @@ export const Sidebar = ({
                   type="button"
                   onClick={handleLoadYoutube}
                   disabled={youtubeStatus === 'running' || !youtubeUrl.trim()}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-zinc-100 hover:bg-white text-zinc-950 disabled:opacity-40 transition-colors flex-shrink-0"
+                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-gradient-to-r from-rose-500 to-pink-500 hover:from-rose-400 hover:to-pink-400 text-white shadow-sm shadow-rose-500/20 disabled:from-zinc-800 disabled:to-zinc-800 disabled:text-zinc-500 disabled:shadow-none transition-all flex-shrink-0"
                 >
                   {youtubeStatus === 'running' ? '...' : 'Import'}
                 </button>
@@ -277,9 +277,9 @@ export const Sidebar = ({
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   disabled={uploadStatus === 'running'}
-                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-medium rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.07] disabled:opacity-50 text-zinc-200 transition-colors"
+                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-medium rounded-lg bg-zinc-900 hover:bg-sky-500/10 border border-white/[0.07] hover:border-sky-500/30 disabled:opacity-50 text-zinc-200 transition-all"
                 >
-                  <Upload className="w-3 h-3" />
+                  <Upload className="w-3 h-3 text-sky-400" />
                   <span>{uploadStatus === 'running' ? 'Uploading...' : 'Upload'}</span>
                 </button>
 
@@ -287,9 +287,9 @@ export const Sidebar = ({
                   type="button"
                   onClick={handleReindex}
                   disabled={indexStatus === 'running'}
-                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-medium rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/[0.07] disabled:opacity-50 text-zinc-200 transition-colors"
+                  className="flex items-center justify-center gap-1.5 py-1.5 px-2 text-[11px] font-medium rounded-lg bg-zinc-900 hover:bg-emerald-500/10 border border-white/[0.07] hover:border-emerald-500/30 disabled:opacity-50 text-zinc-200 transition-all"
                 >
-                  <RefreshCw className={`w-3 h-3 ${indexStatus === 'running' ? 'animate-spin' : ''}`} />
+                  <RefreshCw className={`w-3 h-3 text-emerald-400 ${indexStatus === 'running' ? 'animate-spin' : ''}`} />
                   <span>{indexStatus === 'running' ? 'Syncing...' : 'Sync'}</span>
                 </button>
               </div>

@@ -24,16 +24,16 @@ export const CitationPanel = ({ citations }) => {
   };
 
   return (
-    <div className="mt-4 rounded-xl border border-white/[0.08] bg-zinc-900/60 overflow-hidden">
+    <div className="mt-4 rounded-xl border border-white/[0.08] bg-gradient-to-b from-zinc-900/80 to-zinc-900/40 overflow-hidden">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-zinc-400 hover:text-zinc-200 hover:bg-zinc-900 transition-colors"
+        className="w-full flex items-center justify-between px-3.5 py-2 text-xs font-medium text-zinc-300 hover:text-white hover:bg-white/[0.04] transition-colors"
       >
         <span className="flex items-center gap-2">
-          <FileText className="w-3.5 h-3.5 text-zinc-400" />
+          <FileText className="w-3.5 h-3.5 text-amber-400" />
           <span>Sources ({citations.length})</span>
         </span>
-        {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+        {isOpen ? <ChevronUp className="w-3.5 h-3.5 text-zinc-400" /> : <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />}
       </button>
 
       {isOpen && (

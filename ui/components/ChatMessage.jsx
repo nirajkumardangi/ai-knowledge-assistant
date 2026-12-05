@@ -33,10 +33,10 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
 
   return (
     <div className={`flex gap-3.5 w-full ${isUser ? 'justify-end' : 'justify-start'} animate-fade-in group`}>
-      {/* Crisp Geometric Assistant Icon */}
+      {/* Gradient Assistant Icon */}
       {!isUser && (
-        <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-zinc-900 border border-white/[0.08] flex items-center justify-center mt-0.5">
-          <Layers className="w-3.5 h-3.5 text-zinc-300" />
+        <div className="flex-shrink-0 w-7 h-7 rounded-lg bg-gradient-to-br from-indigo-500/20 via-violet-500/20 to-cyan-500/20 border border-indigo-400/30 flex items-center justify-center mt-0.5 shadow-sm shadow-indigo-500/10">
+          <Layers className="w-3.5 h-3.5 text-indigo-300" />
         </div>
       )}
 
@@ -45,7 +45,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
         <div
           className={`text-sm ${
             isUser
-              ? 'px-4 py-2.5 rounded-2xl bg-zinc-800/90 text-zinc-100 border border-white/[0.06]'
+              ? 'px-4 py-2.5 rounded-2xl bg-gradient-to-br from-indigo-600/90 to-violet-600/90 text-white shadow-md shadow-indigo-950/40 border border-indigo-400/20'
               : 'w-full text-zinc-200 pt-0.5 leading-relaxed'
           }`}
         >
@@ -99,7 +99,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                 <button
                   type="button"
                   onClick={handleCopy}
-                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/[0.08] bg-zinc-900/70 text-zinc-400 hover:text-zinc-100 hover:bg-zinc-800 transition-colors"
+                  className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium rounded-lg border border-white/[0.08] bg-zinc-900/70 text-zinc-300 hover:text-white hover:border-sky-500/40 hover:bg-sky-500/10 transition-all"
                 >
                   {copied ? (
                     <>
@@ -108,7 +108,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3.5 h-3.5" />
+                      <Copy className="w-3.5 h-3.5 text-sky-400" />
                       <span>Copy</span>
                     </>
                   )}
@@ -123,7 +123,7 @@ export const ChatMessage = ({ message, onEditQuestion, isLoading }) => {
 
                 {message.latencyMs !== undefined && (
                   <span className="flex items-center gap-1 ml-auto text-[11px] text-zinc-500 tabular-nums">
-                    <Clock className="w-3 h-3" />
+                    <Clock className="w-3 h-3 text-emerald-400/80" />
                     {message.latencyMs} ms
                   </span>
                 )}

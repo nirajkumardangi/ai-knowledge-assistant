@@ -367,11 +367,11 @@ export default function Home() {
         setSidebarWidth={handleSetSidebarWidth}
       />
 
-      {/* Main Workspace */}
-      <main className="flex-1 flex flex-col justify-between bg-[#09090b] relative min-w-0">
+      {/* Main Workspace with subtle ambient top gradient */}
+      <main className="flex-1 flex flex-col justify-between bg-[#09090b] bg-[radial-gradient(ellipse_80%_45%_at_50%_-15%,rgba(99,102,241,0.14),transparent)] relative min-w-0">
         
         {/* Clean Minimal Top Bar */}
-        <header className="h-12 border-b border-white/[0.06] flex items-center justify-between px-4 md:px-6 bg-[#09090b] z-10">
+        <header className="h-12 border-b border-white/[0.06] flex items-center justify-between px-4 md:px-6 bg-[#09090b]/80 backdrop-blur-md z-10">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -404,11 +404,11 @@ export default function Home() {
             )}
 
             {activeSource ? (
-              <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-zinc-900 border border-white/[0.08] text-zinc-200 min-w-0">
+              <div className="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-gradient-to-r from-indigo-500/15 to-violet-500/10 border border-indigo-500/25 text-zinc-100 min-w-0">
                 {activeSource.type === 'youtube' ? (
                   <Video className="w-3.5 h-3.5 text-rose-400 flex-shrink-0" />
                 ) : (
-                  <FileText className="w-3.5 h-3.5 text-zinc-400 flex-shrink-0" />
+                  <FileText className="w-3.5 h-3.5 text-sky-400 flex-shrink-0" />
                 )}
                 <span className="text-xs font-medium max-w-[260px] truncate" title={activeSource.label}>
                   {activeSource.label}
@@ -417,13 +417,13 @@ export default function Home() {
                   type="button"
                   onClick={handleClearSource}
                   title="Clear filter and search all documents"
-                  className="text-zinc-500 hover:text-zinc-100 ml-0.5"
+                  className="text-zinc-400 hover:text-white ml-0.5"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <span className="text-xs font-medium text-zinc-300 px-1">
+              <span className="text-xs font-semibold tracking-tight bg-gradient-to-r from-zinc-100 via-zinc-200 to-indigo-300 bg-clip-text text-transparent px-1">
                 Knowledge Assistant
               </span>
             )}
@@ -443,11 +443,11 @@ export default function Home() {
             
             /* Clean Executive Welcome Screen */
             <div className="h-full flex flex-col justify-center max-w-2xl mx-auto space-y-8 animate-fade-in px-2">
-              <div className="space-y-2">
-                <div className="w-9 h-9 rounded-xl bg-zinc-900 border border-white/[0.08] flex items-center justify-center mb-3">
-                  <Layers className="w-4 h-4 text-zinc-200" />
+              <div className="space-y-2.5">
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 via-violet-500 to-cyan-500 flex items-center justify-center mb-3 shadow-lg shadow-indigo-500/25">
+                  <Layers className="w-5 h-5 text-white" />
                 </div>
-                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-zinc-100">
+                <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight bg-gradient-to-r from-white via-zinc-100 to-indigo-200 bg-clip-text text-transparent">
                   {activeSource
                     ? activeSource.label
                     : 'Ask your knowledge base'}
@@ -460,18 +460,26 @@ export default function Home() {
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
-                {sampleQuestions.map((q, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => {
-                      setInputVal(q);
-                    }}
-                    className="group flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border border-white/[0.07] bg-zinc-900/40 hover:bg-zinc-900 hover:border-white/[0.14] text-left transition-all text-xs text-zinc-300 hover:text-zinc-100"
-                  >
-                    <span className="leading-snug">{q}</span>
-                    <ArrowUpRight className="w-3.5 h-3.5 text-zinc-600 group-hover:text-zinc-300 flex-shrink-0 transition-colors" />
-                  </button>
-                ))}
+                {sampleQuestions.map((q, idx) => {
+                  const accentColors = [
+                    'text-indigo-400 group-hover:text-indigo-300',
+                    'text-cyan-400 group-hover:text-cyan-300',
+                    'text-emerald-400 group-hover:text-emerald-300',
+                    'text-amber-400 group-hover:text-amber-300',
+                  ];
+                  return (
+                    <button
+                      key={idx}
+                      onClick={() => {
+                        setInputVal(q);
+                      }}
+                      className="group flex items-center justify-between gap-3 px-4 py-3.5 rounded-xl border border-white/[0.08] bg-gradient-to-br from-zinc-900/70 to-zinc-900/30 hover:from-zinc-900 hover:to-indigo-950/30 hover:border-indigo-500/30 text-left transition-all text-xs text-zinc-300 hover:text-white"
+                    >
+                      <span className="leading-snug">{q}</span>
+                      <ArrowUpRight className={`w-3.5 h-3.5 flex-shrink-0 transition-colors ${accentColors[idx % accentColors.length]}`} />
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
