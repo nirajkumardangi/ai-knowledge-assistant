@@ -30,6 +30,11 @@ export const getDocuments = async () => {
   return response.data;
 };
 
+export const deleteDocument = async (filename) => {
+  const response = await client.delete('/documents', { params: { filename } });
+  return response.data;
+};
+
 export const uploadFile = async (file) => {
   const formData = new FormData();
   formData.append('file', file);

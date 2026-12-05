@@ -17,6 +17,7 @@ from api.models import (
     DocumentsResponse,
     YouTubeRequest,
     YouTubeResponse,
+    DeleteDocumentResponse,
 )
 from core.config import PROJECT_ROOT
 from core.rag import ask_question
@@ -135,6 +136,52 @@ def list_documents():
                 )
 
     return DocumentsResponse(documents=docs)
+
+
+@app.delete("/documents", response_model=DeleteDocumentResponse, status_code=status.HTTP_200_OK)
+def delete_document(filename: str):
+    # Delete a document from data/raw, chunks.json, and ChromaDB.
+    from chromadb import PersistentClient
+    from core.config import CHROMA_DIR
+    from core.embedder import _get_existing_collection
+    from core.ingest import load_chunks, save_chunks
+
+    safe_name = Path(filename or "").name
+    if not safe_name:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid filename.")
+
+    raw_dir = PROJECT_ROOT / "data" / "raw"
+    deleted_raw = False
+    if raw_dir.exists():
+        for filepath in raw_dir.rglob("*"):
+            if filepath.is_file() and filepath.name == safe_name:
+                filepath.unlink()
+                deleted_raw = True
+
+    existing_chunks = load_chunks()
+    remaining_chunks = [c for c in existing_chunks if c.get("source") != safe_name]
+    deleted_chunks = len(existing_chunks) != len(remaining_chunks)
+    if deleted_chunks:
+        save_chunks(remaining_chunks)
+
+    client = PersistentClient(path=str(CHROMA_DIR))
+    collection = _get_existing_collection(client)
+    total_chunks = 0
+    if collection is not None:
+        collection.delete(where={"source": safe_name})
+        total_chunks = collection.count()
+
+    if not deleted_raw and not deleted_chunks:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Document '{safe_name}' not found.",
+        )
+
+    return DeleteDocumentResponse(
+        status="success",
+        filename=safe_name,
+        total_chunks=total_chunks,
+    )
 
 
 @app.post("/youtube", response_model=YouTubeResponse, status_code=status.HTTP_200_OK)

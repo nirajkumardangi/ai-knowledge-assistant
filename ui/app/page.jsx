@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import {
   Menu, Video, X, PanelLeftOpen, Sparkles, SquarePen
 } from 'lucide-react';
-import { askQuestion, reindexDocuments, uploadFile, getDocuments, ingestYoutubeVideo } from '@/lib/api';
+import { askQuestion, reindexDocuments, uploadFile, getDocuments, deleteDocument, ingestYoutubeVideo } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
 import { ChatMessage } from '@/components/ChatMessage';
 import { Sidebar } from '@/components/Sidebar';
@@ -28,6 +28,7 @@ export default function Home() {
   const [uploadedFile, setUploadedFile] = useState(null);
   const [documents, setDocuments] = useState([]);
   const [documentsLoading, setDocumentsLoading] = useState(false);
+  const [deletingDoc, setDeletingDoc] = useState(null);
 
   // YouTube video chat states
   const [youtubeUrl, setYoutubeUrl] = useState('');
@@ -287,6 +288,22 @@ export default function Home() {
     setYoutubeError('');
   };
 
+  const handleDeleteDocument = async (filename) => {
+    if (!filename || deletingDoc) return;
+    setDeletingDoc(filename);
+    try {
+      await deleteDocument(filename);
+      if (activeYoutube?.source === filename) {
+        handleClearYoutube();
+      }
+      await fetchDocuments();
+    } catch (err) {
+      console.error('Failed to delete document:', err);
+    } finally {
+      setDeletingDoc(null);
+    }
+  };
+
   const handleEditQuestion = (messageId, newText) => {
     handleSubmit(newText, messageId);
   };
@@ -323,6 +340,8 @@ export default function Home() {
         handleReindex={handleReindex}
         documents={documents}
         documentsLoading={documentsLoading}
+        deletingDoc={deletingDoc}
+        handleDeleteDocument={handleDeleteDocument}
         refreshDocuments={fetchDocuments}
         youtubeUrl={youtubeUrl}
         setYoutubeUrl={setYoutubeUrl}

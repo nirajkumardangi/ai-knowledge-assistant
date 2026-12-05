@@ -22,6 +22,8 @@ export const Sidebar = ({
   handleReindex,
   documents = [],
   documentsLoading = false,
+  deletingDoc = null,
+  handleDeleteDocument,
   refreshDocuments,
   youtubeUrl = '',
   setYoutubeUrl,
@@ -362,6 +364,18 @@ export const Sidebar = ({
                               >
                                 {doc.indexed ? 'Indexed' : 'Pending'}
                               </span>
+                              {handleDeleteDocument && (
+                                <button
+                                  type="button"
+                                  aria-label={`Delete ${doc.name}`}
+                                  title="Delete document"
+                                  disabled={deletingDoc === doc.name}
+                                  onClick={() => handleDeleteDocument(doc.name)}
+                                  className="p-0.5 text-[#8e8e8e] hover:text-rose-400 disabled:opacity-40 transition-colors flex-shrink-0"
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              )}
                             </div>
                           );
                         })

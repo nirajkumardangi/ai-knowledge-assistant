@@ -51,3 +51,10 @@ class YouTubeResponse(BaseModel):
     source: str = Field(..., description="Stored source filename.")
     chunks_added: int = Field(..., description="Number of chunks created for the video.")
     total_chunks: int = Field(..., description="Total indexed chunks.")
+
+
+class DeleteDocumentResponse(BaseModel):
+    # Schema for response from the DELETE /documents endpoint.
+    status: str = Field(..., description="Success or failure status.")
+    filename: str = Field(..., description="Deleted document filename.")
+    total_chunks: int = Field(..., description="Remaining indexed chunks.")
