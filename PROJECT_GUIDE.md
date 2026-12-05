@@ -207,13 +207,10 @@ npm run dev
 ```
 - Open `http://localhost:3000` in your browser.
 
-### Production Deployment (Docker Compose)
+### Production Run (Without Docker)
 Ensure `.env` is configured (with `GEMINI_API_KEY` and `ALLOWED_ORIGINS`), then run:
-```powershell
-docker compose up -d --build
-```
-- Backend: `http://localhost:8000` (health check at `/health`)
-- Frontend: `http://localhost:3000` (built with `npm run build` and served with `npm run start`)
+- **Backend:** `uvicorn api.main:app --host 0.0.0.0 --port 8000` (health check at `/health`)
+- **Frontend:** `cd ui && npm run build && npm run start`
 
 ---
 
