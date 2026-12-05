@@ -99,26 +99,32 @@ def is_greeting(text: str) -> bool:
     return all(w in greeting_words for w in words)
 
 
-def ask_question(question: str) -> dict:
-    # Run the RAG pipeline to answer user questions using retrieved context and local LLM.
+def ask_question(question: str, source_filter: str | None = None) -> dict:
+    # Run the RAG pipeline to answer user questions using retrieved context and configured LLM.
     start_time = time.time()
     
     # Generate unique query ID
     query_id = datetime.utcnow().strftime("q_%Y%m%d_%H%M%S")
     
     # 1. Retrieve relevant chunks (skip for simple greetings)
+    is_cloud = LLM_PROVIDER == "gemini"
+    retrieval_k = max(TOP_K, 10) if is_cloud else TOP_K
     chunks = []
     if not is_greeting(question):
         try:
-            chunks = search(question, top_k=TOP_K)
+            chunks = search(
+                question,
+                top_k=retrieval_k,
+                max_per_source=5 if (is_cloud and not source_filter) else None,
+                source_filter=source_filter,
+            )
         except Exception as e:
             print(f"[RAG ERROR] Vector store query failed: {e}")
             chunks = []
 
     # 2. Build prompt from retrieved chunks
-    is_cloud = LLM_PROVIDER == "gemini"
     chunk_char_limit = 4000 if is_cloud else 300
-    context_char_limit = 20000 if is_cloud else 1500
+    context_char_limit = 45000 if is_cloud else 1500
 
     context_blocks = [
         f"--- Source: {c.get('source', 'unknown')} ---\n{c.get('text', '')[:chunk_char_limit]}"
