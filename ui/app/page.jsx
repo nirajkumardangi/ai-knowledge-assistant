@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import {
-  Menu, Video, X, PanelLeftOpen, Layers, SquarePen, FileText, ArrowUpRight
+  Menu, Video, X, PanelLeftOpen, Layers, SquarePen, FileText, ArrowUpRight, Database, Crosshair
 } from 'lucide-react';
 import { askQuestion, reindexDocuments, uploadFile, getDocuments, deleteDocument, ingestYoutubeVideo } from '@/lib/api';
 import { ChatInput } from '@/components/ChatInput';
@@ -429,11 +429,18 @@ export default function Home() {
             )}
           </div>
 
-          <div className="flex items-center gap-2 text-[11px] text-zinc-500 tabular-nums">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            <span className="hidden sm:inline">
-              {activeSource ? 'Scoped search' : `${documents.length} source${documents.length === 1 ? '' : 's'} ready`}
-            </span>
+          <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-900/80 border border-white/[0.07] text-[11px] font-medium text-zinc-400 tabular-nums">
+            {activeSource ? (
+              <>
+                <Crosshair className="w-3 h-3 text-indigo-400" />
+                <span>Scoped</span>
+              </>
+            ) : (
+              <>
+                <Database className="w-3 h-3 text-cyan-400" />
+                <span>{documents.length} source{documents.length === 1 ? '' : 's'}</span>
+              </>
+            )}
           </div>
         </header>
 

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import {
   MessageSquare, RefreshCw, AlertCircle, Trash2, Upload, X,
-  Video, PanelLeftClose, SquarePen, FolderOpen, Layers
+  Video, PanelLeftClose, SquarePen, FolderOpen, Layers, CheckCircle2, Clock
 } from 'lucide-react';
 
 export const Sidebar = ({
@@ -347,7 +347,11 @@ export const Sidebar = ({
                             {doc.display_name || doc.name}
                           </p>
                           <p className="text-zinc-500 uppercase text-[9px] tabular-nums flex items-center gap-1.5">
-                            <span className={`inline-block w-1.5 h-1.5 rounded-full ${doc.indexed ? 'bg-emerald-400' : 'bg-amber-400'}`} />
+                            {doc.indexed ? (
+                              <CheckCircle2 className="w-2.5 h-2.5 text-emerald-400 flex-shrink-0" />
+                            ) : (
+                              <Clock className="w-2.5 h-2.5 text-amber-400 flex-shrink-0" />
+                            )}
                             <span>{doc.type} · {formatFileSize(doc.size_bytes)}</span>
                           </p>
                         </button>
